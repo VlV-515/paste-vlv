@@ -1,5 +1,4 @@
 import AppKit
-import LinkPresentation
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -975,69 +974,14 @@ private struct ClipboardCard: View {
 
 private struct LinkCardPreview: View {
     let urlString: String
-    @State private var title = ""
-    @State private var thumbnail: NSImage?
-
-    private var url: URL? {
-        URL(string: urlString)
-    }
-
-    private var host: String {
-        url?.host(percentEncoded: false) ?? urlString
-    }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            if let thumbnail {
-                Image(nsImage: thumbnail)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                    .opacity(0.16)
-            } else {
-                Color(hex: "#FAFAFA")
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title.isEmpty ? host : title)
-                    .font(.system(size: 13, weight: .regular))
-                    .lineLimit(2)
-                Text(urlString)
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(.black.opacity(0.42))
-                    .lineLimit(3)
-            }
-            .foregroundStyle(.black.opacity(0.82))
+        Text(urlString)
+            .font(.system(size: 12, weight: .regular))
+            .foregroundStyle(.black.opacity(0.42))
+            .lineLimit(3)
             .padding(14)
-        }
-        .task(id: urlString) {
-            await loadMetadata()
-        }
-    }
-
-    private func loadMetadata() async {
-        guard let url else { return }
-
-        let provider = LPMetadataProvider()
-        provider.timeout = 8
-
-        do {
-            let metadata = try await provider.startFetchingMetadata(for: url)
-            await MainActor.run {
-                title = metadata.title ?? host
-            }
-            metadata.imageProvider?.loadObject(ofClass: NSImage.self) { object, _ in
-                guard let image = object as? NSImage else { return }
-                Task { @MainActor in
-                    thumbnail = image
-                }
-            }
-        } catch {
-            await MainActor.run {
-                title = host
-            }
-        }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
