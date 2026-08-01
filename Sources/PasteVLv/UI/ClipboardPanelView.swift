@@ -975,7 +975,11 @@ private struct TextCardPreview: View {
                     .lineSpacing(2)
                     .padding(14)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(width: geometry.size.width, alignment: .topLeading)
+                    .frame(
+                        width: geometry.size.width,
+                        height: geometry.size.height,
+                        alignment: .topLeading
+                    )
 
                 LinearGradient(
                     colors: [.clear, Color(hex: "#FAFAFA")],
