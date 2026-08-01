@@ -27,7 +27,7 @@ struct ClipboardPanelView: View {
     @State private var isEditingItemTitle = false
     @State private var newPinboardName = ""
     @State private var newPinboardColor = pinboardPalette[0]
-    @State private var pendingDeletion: PendingDeletion?
+    @State private var pendingPinboardDeletion: Pinboard?
     @State private var cardFrames: [UUID: CGRect] = [:]
     @State private var selectionDrag: CardSelectionDrag?
     @State private var pinboardFrames: [UUID: CGRect] = [:]
@@ -77,12 +77,12 @@ struct ClipboardPanelView: View {
                 handleKeyDown(event)
             }
         )
-        .alert(item: $pendingDeletion) { request in
+        .alert(item: $pendingPinboardDeletion) { pinboard in
             Alert(
-                title: Text(request.title(copy)),
-                message: Text(request.message(copy)),
+                title: Text(copy.deleteGroupConfirmationTitle),
+                message: Text(copy.deleteGroupMessage(pinboard.name)),
                 primaryButton: .destructive(Text(copy.delete)) {
-                    performDeletion(request)
+                    appState.delete(pinboardID: pinboard.id)
                 },
                 secondaryButton: .cancel(Text(copy.cancel))
             )
@@ -174,7 +174,7 @@ struct ClipboardPanelView: View {
                                     editingPinboard = pinboard
                                 }
                                 Button(role: .destructive) {
-                                    pendingDeletion = .pinboard(pinboard)
+                                    pendingPinboardDeletion = pinboard
                                 } label: {
                                     Text(copy.delete)
                                 }
@@ -257,6 +257,13 @@ struct ClipboardPanelView: View {
                                                 appState.selectItem(id: item.id)
                                             }
                                         },
+                                        onMouseDown: { modifiers in
+                                            if modifiers.contains(.command) {
+                                                appState.toggleItemSelection(id: item.id)
+                                            } else if !appState.selectedItemIDs.contains(item.id) {
+                                                appState.selectItem(id: item.id)
+                                            }
+                                        },
                                         dragPayload: {
                                             let itemIDs = appState.selectedItemIDs.contains(item.id) ? appState.selectedItemIDs : [item.id]
                                             return clipboardItemDragPayload(for: itemIDs)
@@ -265,7 +272,7 @@ struct ClipboardPanelView: View {
                                         onPastePlain: { onPaste(item, true) },
                                         onFavorite: { appState.toggleFavorite(itemID: item.id) },
                                         onPin: { appState.togglePinned(itemID: item.id) },
-                                        onDelete: { pendingDeletion = .items([item.id]) },
+                                        onDelete: { appState.delete(itemID: item.id) },
                                         onAssign: { appState.assign(itemID: item.id, to: $0) },
                                         onRename: { appState.updateTitle(itemID: item.id, title: $0) },
                                         onTitleEditingChanged: { isEditingItemTitle = $0 },
@@ -449,11 +456,11 @@ struct ClipboardPanelView: View {
         case 0 where modifiers == [.command]:
             appState.selectAllItems()
             return true
-        case 123 where modifiers.isEmpty:
-            appState.moveSelection(offset: -1)
+        case 123 where modifiers.isEmpty || modifiers == [.shift]:
+            appState.moveSelection(offset: -1, extendingSelection: modifiers == [.shift])
             return true
-        case 124 where modifiers.isEmpty:
-            appState.moveSelection(offset: 1)
+        case 124 where modifiers.isEmpty || modifiers == [.shift]:
+            appState.moveSelection(offset: 1, extendingSelection: modifiers == [.shift])
             return true
         case 36, 76:
             guard modifiers.isEmpty || modifiers == [.shift],
@@ -466,7 +473,7 @@ struct ClipboardPanelView: View {
             guard appState.selectedItem != nil else { return false }
             let itemIDs = appState.selectedItemIDsForDeletion()
             guard !itemIDs.isEmpty else { return false }
-            pendingDeletion = .items(itemIDs)
+            appState.delete(itemIDs: itemIDs)
             return true
         default:
             return false
@@ -518,46 +525,6 @@ struct ClipboardPanelView: View {
         return true
     }
 
-    private func performDeletion(_ request: PendingDeletion) {
-        switch request {
-        case .items(let itemIDs):
-            appState.delete(itemIDs: itemIDs)
-        case .pinboard(let pinboard):
-            appState.delete(pinboardID: pinboard.id)
-        }
-    }
-}
-
-private enum PendingDeletion: Identifiable {
-    case items(Set<UUID>)
-    case pinboard(Pinboard)
-
-    var id: String {
-        switch self {
-        case .items(let itemIDs):
-            return itemIDs.map(\.uuidString).sorted().joined(separator: ",")
-        case .pinboard(let pinboard):
-            return pinboard.id.uuidString
-        }
-    }
-
-    func title(_ copy: AppCopy) -> String {
-        switch self {
-        case .items:
-            return copy.deleteConfirmationTitle
-        case .pinboard:
-            return copy.deleteGroupConfirmationTitle
-        }
-    }
-
-    func message(_ copy: AppCopy) -> String {
-        switch self {
-        case .items(let itemIDs):
-            return copy.deleteItemsMessage(itemIDs.count)
-        case .pinboard(let pinboard):
-            return copy.deleteGroupMessage(pinboard.name)
-        }
-    }
 }
 
 private struct CardSelectionDrag {
@@ -648,6 +615,7 @@ private struct ClipboardCard: View {
     let allowsReorder: Bool
     let reorderFrame: CGRect?
     let onSelect: () -> Void
+    let onMouseDown: (NSEvent.ModifierFlags) -> Void
     let dragPayload: () -> String
     let onPaste: () -> Void
     let onPastePlain: () -> Void
@@ -696,7 +664,7 @@ private struct ClipboardCard: View {
         .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .background(
             CardPointerMonitor(
-                onMouseDown: onSelect,
+                onMouseDown: onMouseDown,
                 dragPayload: dragPayload,
                 isDragEnabled: allowsDrag,
                 isReorderEnabled: allowsReorder,
@@ -1192,7 +1160,7 @@ private extension NSColor {
 }
 
 private struct CardPointerMonitor: NSViewRepresentable {
-    let onMouseDown: () -> Void
+    let onMouseDown: (NSEvent.ModifierFlags) -> Void
     let dragPayload: () -> String
     let isDragEnabled: Bool
     let isReorderEnabled: Bool
@@ -1235,7 +1203,7 @@ private struct CardPointerMonitor: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSDraggingSource {
         weak var hostView: NSView?
-        var onMouseDown: () -> Void
+        var onMouseDown: (NSEvent.ModifierFlags) -> Void
         var dragPayload: () -> String
         var isDragEnabled: Bool
         var isReorderEnabled: Bool
@@ -1248,7 +1216,7 @@ private struct CardPointerMonitor: NSViewRepresentable {
         private var dragMode: CardPointerDragMode?
 
         init(
-            onMouseDown: @escaping () -> Void,
+            onMouseDown: @escaping (NSEvent.ModifierFlags) -> Void,
             dragPayload: @escaping () -> String,
             isDragEnabled: Bool,
             isReorderEnabled: Bool,
@@ -1282,7 +1250,7 @@ private struct CardPointerMonitor: NSViewRepresentable {
                     mouseDownEvent = event
                     mouseDownLocation = location
                     dragMode = nil
-                    onMouseDown()
+                    onMouseDown(event.modifierFlags)
                 case .leftMouseDragged:
                     guard let mouseDownEvent,
                           let mouseDownLocation,

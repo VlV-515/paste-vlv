@@ -123,6 +123,20 @@ final class AppState: ObservableObject {
         selectedItemIDs = [id]
     }
 
+    func toggleItemSelection(id: UUID) {
+        guard items.contains(where: { $0.id == id }) else { return }
+
+        if selectedItemIDs.contains(id), selectedItemIDs.count > 1 {
+            selectedItemIDs.remove(id)
+            if selectedItemID == id {
+                selectedItemID = items.first(where: { selectedItemIDs.contains($0.id) })?.id
+            }
+        } else {
+            selectedItemIDs.insert(id)
+            selectedItemID = id
+        }
+    }
+
     func selectItems(_ itemIDs: Set<UUID>) {
         let visibleItemIDs = Set(items.map(\.id))
         let selection = itemIDs.intersection(visibleItemIDs)
@@ -142,7 +156,7 @@ final class AppState: ObservableObject {
         selectedItemID = items.first?.id
     }
 
-    func moveSelection(offset: Int) {
+    func moveSelection(offset: Int, extendingSelection: Bool = false) {
         guard !items.isEmpty else {
             selectedItemID = nil
             return
@@ -151,7 +165,11 @@ final class AppState: ObservableObject {
         let currentIndex = items.firstIndex(where: { $0.id == selectedItemID }) ?? 0
         let nextIndex = min(max(currentIndex + offset, 0), items.count - 1)
         selectedItemID = items[nextIndex].id
-        selectedItemIDs = [items[nextIndex].id]
+        if extendingSelection {
+            selectedItemIDs.insert(items[nextIndex].id)
+        } else {
+            selectedItemIDs = [items[nextIndex].id]
+        }
     }
 
     func prepareForPanelPresentation() {

@@ -79,7 +79,6 @@ struct AppCopy {
     var name: String { choose("Name", "Nombre") }
     var rename: String { choose("Rename", "Renombrar") }
     var delete: String { choose("Delete", "Eliminar") }
-    var deleteConfirmationTitle: String { choose("Delete item?", "¿Eliminar elemento?") }
     var deleteGroupConfirmationTitle: String { choose("Delete group?", "¿Eliminar grupo?") }
     var clearHistoryConfirmationTitle: String { choose("Clear clipboard history?", "¿Limpiar historial del portapapeles?") }
     var addGroup: String { choose("Add group", "Agregar grupo") }
@@ -142,13 +141,6 @@ struct AppCopy {
     }
 
     var multipleFiles: String { choose("Various files", "Varios archivos") }
-
-    func deleteItemsMessage(_ count: Int) -> String {
-        choose(
-            count == 1 ? "This item will be removed." : "These \(count) items will be removed.",
-            count == 1 ? "Este elemento se eliminará." : "Estos \(count) elementos se eliminarán."
-        )
-    }
 
     func deleteGroupMessage(_ name: String) -> String {
         choose(

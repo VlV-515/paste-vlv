@@ -25,8 +25,8 @@
    source-app icons/colors, single/multi-file presentations, rich URL metadata
    previews, draggable/reorderable pinboard chips and grouped cards, search, color-coded group
    state, Clipboard History reset and first-item preselection on open, mouse drag-rectangle multi-selection,
-   left/right keyboard navigation, `Return` paste, `Cmd-A` selection, confirmed
-   `Forward Delete` removal, editable card titles, and double-click paste. A
+   `Shift-Arrow` and `Cmd-click` multi-selection, left/right keyboard navigation,
+   `Return` paste, `Cmd-A` selection, immediate `Forward Delete` removal, editable card titles, and double-click paste. A
    global mouse monitor hides its floating panel after a click in another app.
 7. `AppState` opens native import/export panels for group backups and delegates
    JSON archive reads/writes to `ClipboardRepository`.
@@ -43,8 +43,8 @@
 - Opening the panel resets to Clipboard History, refreshes data, selects the first visible item, and bumps a
   presentation token so the SwiftUI search field takes focus again.
 - `ClipboardPanelView` installs a local key monitor scoped to the panel window
-  so `Left Arrow`, `Right Arrow`, `Return`, `Shift-Return`, and `Forward
-  Delete` still work while the search field has focus.
+  so `Left Arrow`, `Right Arrow`, `Shift-Arrow`, `Return`, `Shift-Return`, and
+  `Forward Delete` still work while the search field has focus.
 
 ## Data Model
 
