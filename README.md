@@ -62,10 +62,10 @@ No account. No subscription. No server to sign into. Your clipboard history stay
 
 ## Get Paste vlv
 
-### Next release: v1.5.0
+### Current release: v1.7.0
 
 Download the latest release from [GitHub Releases](https://github.com/VlV-515/paste-vlv/releases).
-Release and SourceForge mirror files for v1.5.0 are prepared locally for publication.
+GitHub release files are published for v1.7.0. SourceForge mirror files stay prepared locally.
 
 The current binary is ad-hoc signed, not Developer ID signed, and not notarized.
 macOS may show a Gatekeeper warning on first launch. Clean Gatekeeper
