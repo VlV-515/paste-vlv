@@ -637,7 +637,7 @@ private struct ClipboardCard: View {
             previewArea
             footer
         }
-        .frame(width: 268, height: 278)
+        .frame(width: 268, height: 300)
         .background(Color(hex: "#FAFAFA"))
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .overlay(
@@ -971,10 +971,21 @@ private struct TextCardPreview: View {
             Text(text)
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(.black.opacity(0.88))
-                .lineLimit(7)
                 .lineSpacing(2)
                 .padding(14)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+
+            LinearGradient(
+                colors: [.clear, Color(hex: "#FAFAFA")],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 42)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
         }
+        .clipped()
     }
 }
 
