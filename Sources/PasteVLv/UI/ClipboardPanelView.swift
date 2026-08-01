@@ -957,35 +957,38 @@ private struct TextCardPreview: View {
     let text: String
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            VStack(spacing: 0) {
-                ForEach(0..<9, id: \.self) { _ in
-                    Spacer(minLength: 0)
-                    Divider()
-                        .overlay(Color.black.opacity(0.08))
+        GeometryReader { geometry in
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    ForEach(0..<9, id: \.self) { _ in
+                        Spacer(minLength: 0)
+                        Divider()
+                            .overlay(Color.black.opacity(0.08))
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+
+                Text(text)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(.black.opacity(0.88))
+                    .lineSpacing(2)
+                    .padding(14)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: geometry.size.width, alignment: .topLeading)
+
+                LinearGradient(
+                    colors: [.clear, Color(hex: "#FAFAFA")],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 42)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .allowsHitTesting(false)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 3)
-
-            Text(text)
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(.black.opacity(0.88))
-                .lineSpacing(2)
-                .padding(14)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-
-            LinearGradient(
-                colors: [.clear, Color(hex: "#FAFAFA")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 42)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
         }
-        .clipped()
     }
 }
 
