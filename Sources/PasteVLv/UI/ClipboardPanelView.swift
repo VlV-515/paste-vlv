@@ -456,6 +456,8 @@ struct ClipboardPanelView: View {
         case 0 where modifiers == [.command]:
             appState.selectAllItems()
             return true
+        case 6 where modifiers == [.command]:
+            return appState.undoLastDeletion()
         case 123 where modifiers.isEmpty || modifiers == [.shift]:
             appState.moveSelection(offset: -1, extendingSelection: modifiers == [.shift])
             return true

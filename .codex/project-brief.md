@@ -33,6 +33,8 @@ privacy-sensitive clipboard data.
 - Pinboard chips can be reordered by drag and drop. Paste-inspired cards use
   dark surfaces, source-app identity, single/multi-file presentation, and rich
   URL previews. Drag a selection rectangle across cards for batch actions.
+- Recent card deletions can be restored with `Cmd-Z`, preserving card data and
+  pinboard membership.
 - Removing grouped content from history hides only its history appearance;
   permanent deletion happens from its group after confirmation.
 - `scripts/package-app.sh` creates a local unsigned `.app` bundle in `dist/`.

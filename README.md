@@ -147,6 +147,7 @@ Open the panel and start typing: search is focused automatically. Each opening s
 | Add next card to selection | `Shift-→` |
 | Add or remove a card from selection | `⌘-click` |
 | Delete selected card(s) | `Forward Delete` |
+| Undo last deletion | `⌘Z` |
 | Close the panel | Click another app/window or use the panel menu |
 
 Cards use Paste-inspired dark surfaces, strong source-app headers, rounded corners, and macOS app icons. Text cards preserve copied line breaks, tabs, and indentation, so structured snippets remain readable. File cards keep a single-file thumbnail/path or a compact multi-file presentation; URL cards load a local rich preview when metadata is available. Drag across cards, use `Shift-→`, or `⌘-click` cards to select several before deleting them. Deletion of selected cards is immediate. Inside a selected group, drag a card onto another card to reorder that group manually. Each card also has a contextual menu for paste, plain-text paste, favorite, pin, moving between groups, renaming, and deletion. Double-click its title to edit it inline; press `Return` to save.
@@ -159,7 +160,7 @@ Pinboards are color-coded spaces for the things you want to reuse: snippets, pro
 
 You can rename a pinboard, change its color, or delete it from its contextual menu. Deleting a pinboard does **not** delete its cards; it returns them to general history.
 
-Deleting a card from **Clipboard History** removes it permanently only when it has no group. A grouped card is removed from History while its group copy stays intact. Delete it from inside its group to remove it permanently. Paste vlv asks for confirmation before deleting groups or clearing history.
+Deleting a card from **Clipboard History** removes it permanently only when it has no group. A grouped card is removed from History while its group copy stays intact. Delete it from inside its group to remove it permanently. Press **⌘Z** to restore the most recently deleted card or selected batch. Paste vlv asks for confirmation before deleting groups or clearing history.
 
 ### Tune the behavior
 

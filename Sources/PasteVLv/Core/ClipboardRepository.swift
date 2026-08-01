@@ -199,6 +199,33 @@ final class ClipboardRepository {
         }
     }
 
+    func restore(items: [ClipboardItem]) {
+        guard !items.isEmpty else { return }
+
+        for snapshot in items {
+            let item = findItem(id: snapshot.id) ?? ClipboardItemEntity(context: context)
+            item.id = snapshot.id
+            item.kind = snapshot.kind.rawValue
+            item.customTitle = snapshot.customTitle
+            item.preview = snapshot.preview
+            item.searchableText = snapshot.searchableText
+            item.text = snapshot.text
+            item.urlString = snapshot.urlString
+            item.filePath = snapshot.filePath
+            item.attachmentPath = snapshot.attachmentPath
+            item.sourceAppName = snapshot.sourceAppName
+            item.sourceAppBundleID = snapshot.sourceAppBundleID
+            item.createdAt = snapshot.createdAt
+            item.lastUsedAt = snapshot.lastUsedAt
+            item.contentHash = snapshot.contentHash
+            item.isFavorite = snapshot.isFavorite
+            item.isPinned = snapshot.isPinned
+            item.pinboardID = snapshot.pinboardID
+            item.sortOrder = snapshot.sortOrder
+        }
+        save()
+    }
+
     func updateTitle(itemID: UUID, title: String?) {
         guard let item = findItem(id: itemID) else { return }
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)

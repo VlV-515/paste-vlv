@@ -5,6 +5,11 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppState: ObservableObject {
+    private struct DeletedItems {
+        let items: [ClipboardItem]
+        let hiddenFromHistoryItemIDs: Set<UUID>
+    }
+
     @Published var items: [ClipboardItem] = []
     @Published var pinboards: [Pinboard] = []
     @Published var selectedPinboardID: UUID?
@@ -58,6 +63,7 @@ final class AppState: ObservableObject {
 
     private let repository: ClipboardRepository
     let settings: AppSettings
+    private var deletionHistory: [DeletedItems] = []
 
     init(repository: ClipboardRepository, settings: AppSettings) {
         self.repository = repository
@@ -257,22 +263,56 @@ final class AppState: ObservableObject {
     func delete(itemIDs: Set<UUID>) {
         guard !itemIDs.isEmpty else { return }
 
+        let deletedItems = items.filter { itemIDs.contains($0.id) }
+        guard !deletedItems.isEmpty else { return }
+
+        let hiddenFromHistoryItemIDs: Set<UUID>
+
         if selectedPinboardID == nil {
             let groupedItemIDs = Set(
                 items.lazy
                     .filter { itemIDs.contains($0.id) && $0.pinboardID != nil }
                     .map(\.id)
             )
+            hiddenFromHistoryItemIDs = groupedItemIDs
             settings.hideFromHistory(groupedItemIDs)
             repository.delete(itemIDs: itemIDs.subtracting(groupedItemIDs))
         } else {
+            hiddenFromHistoryItemIDs = []
             repository.delete(itemIDs: itemIDs)
             settings.restoreToHistory(itemIDs)
+        }
+
+        deletionHistory.append(
+            DeletedItems(
+                items: deletedItems,
+                hiddenFromHistoryItemIDs: hiddenFromHistoryItemIDs
+            )
+        )
+        if deletionHistory.count > 20 {
+            deletionHistory.removeFirst()
         }
 
         selectedItemID = nil
         selectedItemIDs.subtract(itemIDs)
         refreshItems(resetSelection: true)
+    }
+
+    @discardableResult
+    func undoLastDeletion() -> Bool {
+        guard let deletedItems = deletionHistory.popLast() else { return false }
+
+        repository.restore(items: deletedItems.items)
+        settings.restoreToHistory(deletedItems.hiddenFromHistoryItemIDs)
+        refreshAll()
+
+        let restoredItemIDs = Set(deletedItems.items.map(\.id))
+        let visibleRestoredItemIDs = restoredItemIDs.intersection(Set(items.map(\.id)))
+        if let firstVisibleRestoredItemID = items.first(where: { visibleRestoredItemIDs.contains($0.id) })?.id {
+            selectedItemID = firstVisibleRestoredItemID
+            selectedItemIDs = visibleRestoredItemIDs
+        }
+        return true
     }
 
     func selectedItemIDsForDeletion() -> Set<UUID> {
