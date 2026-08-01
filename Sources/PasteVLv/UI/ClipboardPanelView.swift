@@ -818,21 +818,57 @@ private struct ClipboardCard: View {
     }
 
     private var filePreview: some View {
-        Group {
-            if filePaths.count == 1,
-               let image = NSImage(contentsOfFile: filePaths[0]) {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(10)
-            } else {
-                Image(systemName: filePaths.count > 1 ? "doc.on.doc.fill" : "doc.fill")
-                    .font(.system(size: 78, weight: .light))
-                    .foregroundStyle(.black.opacity(0.38))
-                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ScrollView(.vertical, showsIndicators: filePaths.count > 3) {
+            LazyVStack(spacing: 7) {
+                ForEach(filePaths, id: \.self) { path in
+                    fileRow(path: path)
+                }
             }
+            .padding(10)
+        }
+    }
+
+    private func fileRow(path: String) -> some View {
+        HStack(spacing: 10) {
+            fileThumbnail(path: path)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(URL(fileURLWithPath: path).lastPathComponent)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.black.opacity(0.78))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Text(path)
+                    .font(.system(size: 10.5, weight: .regular))
+                    .foregroundStyle(.black.opacity(0.48))
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .help(path)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(9)
+        .background(Color.black.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
+
+    @ViewBuilder
+    private func fileThumbnail(path: String) -> some View {
+        if let image = NSImage(contentsOfFile: path) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 38, height: 38)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        } else {
+            Image(systemName: "doc.fill")
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(.black.opacity(0.38))
+                .frame(width: 38, height: 38)
+                .background(Color.black.opacity(0.055))
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
     }
 
@@ -885,12 +921,15 @@ private struct ClipboardCard: View {
         case .image:
             return copy.itemKindDetail(.image)
         case .file:
-            return filePaths.count == 1 ? filePaths[0] : copy.multipleFiles
+            return copy.files(filePaths.count)
         }
     }
 
     private var defaultTitle: String {
-        item.kind == .file ? copy.files(filePaths.count) : copy.clipboardKindTitle(item.kind)
+        guard item.kind == .file, filePaths.count == 1 else {
+            return item.kind == .file ? copy.files(filePaths.count) : copy.clipboardKindTitle(item.kind)
+        }
+        return URL(fileURLWithPath: filePaths[0]).lastPathComponent
     }
 
     private var textContent: String {
