@@ -817,15 +817,51 @@ private struct ClipboardCard: View {
         }
     }
 
+    @ViewBuilder
     private var filePreview: some View {
-        ScrollView(.vertical, showsIndicators: filePaths.count > 3) {
-            LazyVStack(spacing: 7) {
-                ForEach(filePaths, id: \.self) { path in
-                    fileRow(path: path)
+        if filePaths.count == 1, let path = filePaths.first {
+            singleFilePreview(path: path)
+        } else {
+            ScrollView(.vertical, showsIndicators: filePaths.count > 3) {
+                LazyVStack(spacing: 7) {
+                    ForEach(filePaths, id: \.self) { path in
+                        fileRow(path: path)
+                    }
                 }
+                .padding(10)
             }
-            .padding(10)
         }
+    }
+
+    private func singleFilePreview(path: String) -> some View {
+        VStack(spacing: 8) {
+            Spacer(minLength: 2)
+
+            Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 126, height: 126)
+
+            VStack(spacing: 3) {
+                Text(URL(fileURLWithPath: path).lastPathComponent)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.black.opacity(0.78))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Text(path)
+                    .font(.system(size: 10.5, weight: .regular))
+                    .foregroundStyle(.black.opacity(0.48))
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .help(path)
+            }
+
+            Spacer(minLength: 2)
+        }
+        .padding(10)
     }
 
     private func fileRow(path: String) -> some View {
@@ -856,20 +892,11 @@ private struct ClipboardCard: View {
 
     @ViewBuilder
     private func fileThumbnail(path: String) -> some View {
-        if let image = NSImage(contentsOfFile: path) {
-            Image(nsImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 38, height: 38)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-        } else {
-            Image(systemName: "doc.fill")
-                .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(.black.opacity(0.38))
-                .frame(width: 38, height: 38)
-                .background(Color.black.opacity(0.055))
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-        }
+        Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: 38, height: 38)
     }
 
     private var linkPreview: some View {

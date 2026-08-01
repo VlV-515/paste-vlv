@@ -22,7 +22,7 @@
 5. `ClipboardRepository` deduplicates by SHA-256 hash and persists the item.
 6. `ClipboardPanelView` displays dark Paste-style horizontal history cards,
    preserving line breaks, tabs, and indentation in text previews,
-   source-app icons/colors, file names and local paths for each copied file,
+   source-app icons/colors, Finder icons, file names and local paths for each copied file,
    rich URL metadata
    previews, draggable/reorderable pinboard chips and grouped cards, search, color-coded group
    state, Clipboard History reset and first-item preselection on open, mouse drag-rectangle multi-selection,
