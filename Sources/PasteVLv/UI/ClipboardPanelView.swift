@@ -280,7 +280,7 @@ struct ClipboardPanelView: View {
                                     .id(item.id)
                                     .opacity(draggedItemID == item.id ? 0.56 : 1)
                                     .overlay {
-                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
                                             .stroke(Color.white.opacity(itemDropTargetID == item.id ? 0.7 : 0), lineWidth: 1.5)
                                     }
                                     .background {
@@ -670,31 +670,31 @@ private struct ClipboardCard: View {
             previewArea
             footer
         }
-        .frame(width: 242, height: 248)
-        .background(Color(hex: "#1C1C1E"))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(width: 268, height: 278)
+        .background(Color(hex: "#FAFAFA"))
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .strokeBorder(
                     cardOutlineColor,
                     lineWidth: cardOutlineWidth
                 )
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(isSelected ? Color.black.opacity(0.42) : Color.clear, lineWidth: 1)
-                .padding(4)
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(isSelected ? Color.black.opacity(0.2) : Color.clear, lineWidth: 1)
+                .padding(3)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(selectedCardOutline.opacity(isSelected ? 1 : 0))
                 .frame(height: 3)
-                .padding(.horizontal, 4)
-                .padding(.bottom, 4),
+                .padding(.horizontal, 3)
+                .padding(.bottom, 3),
             alignment: .bottom
         )
-        .shadow(color: cardShadowColor, radius: isSelected || usesPinboardAppearance ? 10 : 7, y: 3)
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: cardShadowColor, radius: isSelected || usesPinboardAppearance ? 8 : 5, y: 2)
+        .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .background(
             CardPointerMonitor(
                 onMouseDown: onSelect,
@@ -735,8 +735,8 @@ private struct ClipboardCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 title
                 Text(item.createdAt, style: .relative)
-                    .font(.system(size: 12, weight: .medium))
-                    .opacity(0.85)
+                    .font(.system(size: 12, weight: .regular))
+                    .opacity(0.88)
             }
             Spacer()
             if !usesPinboardAppearance {
@@ -744,10 +744,10 @@ private struct ClipboardCard: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(.leading, 13)
+        .padding(.leading, 14)
         .padding(.trailing, 8)
-        .padding(.top, 8)
-        .frame(height: 58)
+        .padding(.top, 9)
+        .frame(height: 60)
         .background(
             LinearGradient(
                 colors: [Color(hex: headerColorHex), Color(hex: headerColorHex).opacity(0.78)],
@@ -761,7 +761,7 @@ private struct ClipboardCard: View {
     private var title: some View {
         if isEditingTitle {
             TextField(copy.clipboardKindTitle(item.kind), text: $titleDraft)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 19, weight: .regular))
                 .textFieldStyle(.plain)
                 .focused($isTitleFocused)
                 .onSubmit(saveTitle)
@@ -772,7 +772,7 @@ private struct ClipboardCard: View {
                 }
         } else {
             Text(item.customTitle ?? defaultTitle)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 19, weight: .regular))
                 .lineLimit(1)
                 .highPriorityGesture(TapGesture().onEnded(handleTitleTap))
         }
@@ -805,18 +805,18 @@ private struct ClipboardCard: View {
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
-                .frame(width: 40, height: 40)
+                .frame(width: 42, height: 42)
                 .shadow(color: .black.opacity(0.26), radius: 2, y: 1)
         } else {
             Image(systemName: item.kind.iconName)
-                .font(.system(size: 34, weight: .semibold))
+                .font(.system(size: 34, weight: .regular))
                 .foregroundStyle(.white.opacity(0.72))
         }
     }
 
     private var previewArea: some View {
         ZStack(alignment: .topLeading) {
-            Color(hex: "#1C1C1E")
+            Color(hex: "#FAFAFA")
             switch item.kind {
             case .image:
                 imagePreview
@@ -825,12 +825,7 @@ private struct ClipboardCard: View {
             case .link:
                 linkPreview
             case .text:
-                Text(textPreview)
-                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .lineLimit(6)
-                    .lineSpacing(2)
-                    .padding(13)
+                TextCardPreview(text: textPreview)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -846,9 +841,9 @@ private struct ClipboardCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(2)
         } else {
-            Image(systemName: "photo")
-                .font(.system(size: 58))
-                .foregroundStyle(.white.opacity(0.42))
+                Image(systemName: "photo")
+                    .font(.system(size: 58))
+                    .foregroundStyle(.black.opacity(0.26))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -865,8 +860,8 @@ private struct ClipboardCard: View {
             } else {
                 Image(systemName: filePaths.count > 1 ? "doc.on.doc.fill" : "doc.fill")
                     .font(.system(size: 78, weight: .light))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .shadow(color: .black.opacity(0.32), radius: 5, y: 3)
+                    .foregroundStyle(.black.opacity(0.38))
+                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -885,11 +880,11 @@ private struct ClipboardCard: View {
             Label("\(index + 1)", systemImage: "line.3.horizontal")
                 .labelStyle(.titleAndIcon)
         }
-        .font(.caption2)
-        .foregroundStyle(.white.opacity(0.5))
+        .font(.system(size: 11, weight: .regular))
+        .foregroundStyle(.black.opacity(0.36))
         .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(Color(hex: "#1C1C1E"))
+        .frame(height: 28)
+        .background(Color(hex: "#FAFAFA"))
     }
 
     @ViewBuilder
@@ -903,7 +898,7 @@ private struct ClipboardCard: View {
                     .font(.system(size: 11.5, weight: .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(.white.opacity(0.92))
+            .foregroundStyle(.black.opacity(0.72))
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
             .background(Color(hex: accentHex).opacity(0.18))
@@ -953,21 +948,21 @@ private struct ClipboardCard: View {
         if isSelected {
             return selectedCardOutline
         }
-        return Color(hex: accentHex).opacity(usesPinboardAppearance ? 0.96 : (item.pinboardID == nil ? 0.12 : 0.72))
+        return Color(hex: accentHex).opacity(usesPinboardAppearance ? 0.9 : 0.28)
     }
 
     private var cardOutlineWidth: CGFloat {
         if isSelected {
             return 4
         }
-        return usesPinboardAppearance ? 3 : (item.pinboardID == nil ? 1 : 2)
+        return usesPinboardAppearance ? 2 : 1
     }
 
     private var cardShadowColor: Color {
         if isSelected {
             return selectedCardOutline.opacity(0.18)
         }
-        return usesPinboardAppearance ? Color(hex: accentHex).opacity(0.24) : .black.opacity(0.34)
+        return usesPinboardAppearance ? Color(hex: accentHex).opacity(0.18) : .black.opacity(0.16)
     }
 
     private var filePaths: [String] {
@@ -992,42 +987,29 @@ private struct LinkCardPreview: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
+        ZStack(alignment: .topLeading) {
             if let thumbnail {
                 Image(nsImage: thumbnail)
                     .resizable()
                     .scaledToFill()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
+                    .opacity(0.16)
             } else {
-                LinearGradient(
-                    colors: [Color(hex: "#2A2A2D"), Color(hex: "#121214")],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                Image(systemName: "link")
-                    .font(.system(size: 34, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.52))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Color(hex: "#FAFAFA")
             }
 
-            LinearGradient(
-                colors: [.clear, .black.opacity(0.82)],
-                startPoint: .center,
-                endPoint: .bottom
-            )
-
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title.isEmpty ? host : title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .regular))
                     .lineLimit(2)
-                Text(host)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
+                Text(urlString)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(.black.opacity(0.42))
+                    .lineLimit(3)
             }
-            .foregroundStyle(.white)
-            .padding(10)
+            .foregroundStyle(.black.opacity(0.82))
+            .padding(14)
         }
         .task(id: urlString) {
             await loadMetadata()
@@ -1055,6 +1037,31 @@ private struct LinkCardPreview: View {
             await MainActor.run {
                 title = host
             }
+        }
+    }
+}
+
+private struct TextCardPreview: View {
+    let text: String
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: 0) {
+                ForEach(0..<9, id: \.self) { _ in
+                    Spacer(minLength: 0)
+                    Divider()
+                        .overlay(Color.black.opacity(0.08))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 3)
+
+            Text(text)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(.black.opacity(0.88))
+                .lineLimit(7)
+                .lineSpacing(2)
+                .padding(14)
         }
     }
 }

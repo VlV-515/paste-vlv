@@ -214,11 +214,14 @@ final class ClipboardRepository {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
+        // Fetch before inserting: Core Data includes pending objects in fetches.
+        // Fetching after the insert reads its still-unset nonoptional fields.
+        let nextSortOrder = Int16(fetchPinboards().count)
         let pinboard = PinboardEntity(context: context)
         pinboard.id = UUID()
         pinboard.name = trimmed
         pinboard.colorHex = colorHex
-        pinboard.sortOrder = Int16(fetchPinboards().count)
+        pinboard.sortOrder = nextSortOrder
         pinboard.createdAt = Date()
         save()
     }
