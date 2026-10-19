@@ -31,6 +31,8 @@ struct ClipboardPanelView: View {
     @State private var cardFrames: [UUID: CGRect] = [:]
     @State private var selectionDrag: CardSelectionDrag?
     @State private var pinboardFrames: [UUID: CGRect] = [:]
+    @State private var topBarWidth: CGFloat = 0
+    @State private var tabsContentWidth: CGFloat = 0
     @State private var draggedPinboardID: UUID?
     @State private var pinboardDropTargetID: UUID?
     @State private var pinboardItemDropTargetID: UUID?
@@ -128,6 +130,7 @@ struct ClipboardPanelView: View {
                         .foregroundStyle(.white.opacity(0.78))
                 }
                 .menuStyle(.borderlessButton)
+                .fixedSize()
             }
 
             HStack(spacing: 18) {
@@ -210,9 +213,16 @@ struct ClipboardPanelView: View {
                         }
                     }
                     .coordinateSpace(name: "pinboard-tabs")
+                    .background {
+                        GeometryReader { contentGeometry in
+                            Color.clear
+                                .onAppear { tabsContentWidth = contentGeometry.size.width }
+                                .onChange(of: contentGeometry.size.width) { tabsContentWidth = $0 }
+                        }
+                    }
                     .onPreferenceChange(PinboardFramePreferenceKey.self) { pinboardFrames = $0 }
                 }
-                .frame(maxWidth: 520)
+                .frame(width: min(tabsContentWidth, pinboardScrollMaxWidth))
 
                 Button {
                     isAddingPinboard = true
@@ -227,6 +237,20 @@ struct ClipboardPanelView: View {
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 18)
+        .background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { topBarWidth = geometry.size.width }
+                    .onChange(of: geometry.size.width) { topBarWidth = $0 }
+            }
+        }
+    }
+
+    /// Tabs grow until they reach the search field and menu, then scroll.
+    private var pinboardScrollMaxWidth: CGFloat {
+        // 2 × (search + menu reserve) + history tab, plus button and spacing.
+        let reserved: CGFloat = 2 * 260 + 220
+        return max(0, topBarWidth - reserved)
     }
 
     private var content: some View {
