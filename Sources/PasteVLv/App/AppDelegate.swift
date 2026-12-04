@@ -205,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showPreferences() {
         if preferencesWindow == nil {
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 620, height: 590),
+                contentRect: NSRect(x: 0, y: 0, width: 620, height: 620),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false

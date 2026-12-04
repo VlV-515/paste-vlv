@@ -22,7 +22,7 @@ struct PreferencesView: View {
                     Label(AppCopy(language: appState.appLanguage).aboutTab, systemImage: "info.circle")
                 }
         }
-        .frame(width: 620, height: 590)
+        .frame(width: 620, height: 620)
     }
 }
 
@@ -192,26 +192,32 @@ private struct GeneralPreferencesView: View {
             SettingsRow(title: copy.backups) {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle(copy.enableBackups, isOn: $appState.backupsEnabled)
+                        .fixedSize()
 
-                    HStack(spacing: 8) {
-                        Text(copy.backupEvery)
-                        Picker("", selection: $appState.backupInterval) {
-                            ForEach(BackupInterval.allCases) { interval in
-                                Text(copy.backupIntervalTitle(interval)).tag(interval)
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                        GridRow {
+                            Text(copy.backupEvery)
+                                .fixedSize()
+                                .gridColumnAlignment(.trailing)
+                            Picker("", selection: $appState.backupInterval) {
+                                ForEach(BackupInterval.allCases) { interval in
+                                    Text(copy.backupIntervalTitle(interval)).tag(interval)
+                                }
                             }
+                            .labelsHidden()
+                            .fixedSize()
                         }
-                        .labelsHidden()
-                        .frame(width: 100)
-
-                        Text(copy.backupKeep)
-                            .padding(.leading, 6)
-                        Picker("", selection: $appState.backupRetention) {
-                            ForEach(BackupRetention.allCases) { retention in
-                                Text(copy.backupRetentionTitle(retention)).tag(retention)
+                        GridRow {
+                            Text(copy.backupKeep)
+                                .fixedSize()
+                            Picker("", selection: $appState.backupRetention) {
+                                ForEach(BackupRetention.allCases) { retention in
+                                    Text(copy.backupRetentionTitle(retention)).tag(retention)
+                                }
                             }
+                            .labelsHidden()
+                            .fixedSize()
                         }
-                        .labelsHidden()
-                        .frame(width: 100)
                     }
                     .disabled(!appState.backupsEnabled)
 
@@ -219,9 +225,11 @@ private struct GeneralPreferencesView: View {
                         Button(copy.backupNow) {
                             appState.createSnapshot(reason: .manual)
                         }
+                        .fixedSize()
                         Button(copy.openBackupHistory) {
                             appState.onOpenBackupHistory?()
                         }
+                        .fixedSize()
                     }
 
                     Text(copy.lastBackup(appState.lastBackupDate))
