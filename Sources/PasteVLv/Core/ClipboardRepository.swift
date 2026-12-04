@@ -226,6 +226,53 @@ final class ClipboardRepository {
         save()
     }
 
+    /// Every item and pinboard, read straight from the store for snapshots.
+    func fetchSnapshotContents() -> (items: [ClipboardItem], pinboards: [Pinboard]) {
+        do {
+            let items = try fetchAllItemEntities().map { $0.asDomain() }
+            let pinboards = try fetchAllPinboardEntities().map { $0.asDomain() }
+            return (items, pinboards)
+        } catch {
+            NSLog("Unable to read clipboard data for snapshot: \(error.localizedDescription)")
+            return ([], [])
+        }
+    }
+
+    func restore(pinboards: [Pinboard]) {
+        guard !pinboards.isEmpty else { return }
+        for snapshot in pinboards {
+            let pinboard = findPinboard(id: snapshot.id) ?? PinboardEntity(context: context)
+            pinboard.id = snapshot.id
+            pinboard.name = snapshot.name
+            pinboard.colorHex = snapshot.colorHex
+            pinboard.sortOrder = snapshot.sortOrder
+            pinboard.createdAt = snapshot.createdAt
+        }
+        save()
+    }
+
+    /// Makes the store match exactly the given items and pinboards.
+    func replaceAll(items: [ClipboardItem], pinboards: [Pinboard]) {
+        let keptItemIDs = Set(items.map(\.id))
+        let keptPinboardIDs = Set(pinboards.map(\.id))
+
+        do {
+            try fetchAllItemEntities()
+                .filter { !keptItemIDs.contains($0.id) }
+                .forEach(context.delete)
+            try fetchAllPinboardEntities()
+                .filter { !keptPinboardIDs.contains($0.id) }
+                .forEach(context.delete)
+        } catch {
+            NSLog("Unable to replace clipboard data: \(error.localizedDescription)")
+            return
+        }
+
+        restore(pinboards: pinboards)
+        restore(items: items)
+        save()
+    }
+
     func updateTitle(itemID: UUID, title: String?) {
         guard let item = findItem(id: itemID) else { return }
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)
