@@ -31,10 +31,12 @@
    global mouse monitor hides its floating panel after a click in another app.
 7. `AppState` opens native import/export panels for group backups and delegates
    JSON archive reads/writes to `ClipboardRepository`.
-8. `AppSettings` persists the selected app language. `AppCopy` supplies English
+8. `AppState` owns `BackupScheduler` and `SnapshotStore` for automatic
+   backups (see Automatic Backups).
+9. `AppSettings` persists the selected app language. `AppCopy` supplies English
    (default) or Spanish UI strings; SwiftUI views and the AppKit status menu
    refresh when it changes.
-9. `PasteController` places a selected item back on `NSPasteboard` and sends
+10. `PasteController` places a selected item back on `NSPasteboard` and sends
    `Cmd-V` with `CGEvent`.
 
 ## Keyboard Interaction
@@ -66,6 +68,37 @@
   - only grouped clipboard items of kind `text`, including optional custom titles and manual order
   - export metadata and timestamp
 
+## Automatic Backups
+
+- `BackupScheduler` ticks every 10 minutes, on wake, and at launch.
+  `AppState.runScheduledBackupIfNeeded()` writes a snapshot when the configured
+  interval (`AppSettings.backupInterval`, default 3 h) has passed since
+  `lastBackupCheckAt`. The launch snapshot runs before retention cleanup.
+- `ClipboardRepository.fetchSnapshotContents()` reads every item and pinboard
+  from the store on the main context; encoding, blob linking, and pruning run
+  on a serial background queue.
+- `SnapshotStore` layout under `Application Support/PasteVLv/Snapshots/`:
+  - `snapshots/<epoch>-<reason>-<uuid>.json`: `SnapshotArchive` (items,
+    pinboards, hidden-history IDs, `stateHash`). Reason is `automatic`,
+    `manual`, or `preRevert`.
+  - `blobs/<contentHash>.<ext>`: image attachments, hard-linked (copy fallback)
+    and shared between snapshots. Unreferenced blobs are removed on prune.
+- `SnapshotState.stateHash` ignores usage dates; automatic and pre-revert
+  snapshots are skipped when the hash matches the newest snapshot.
+- Retention (`backupRetention`, default 15 days) prunes snapshots by
+  `createdAt`.
+- `SnapshotDiffer` compares two states by UUID: added, removed, modified
+  (title, content, group, favorite, pinned, order, history visibility) and
+  pinboard changes.
+- The backup history window (`BackupHistoryView` + `BackupHistoryState`) compares a
+  snapshot with the previous one or with the current state. Selective restore
+  uses `ClipboardRepository.restore(items:)`/`restore(pinboards:)`; missing
+  images are copied back from blobs. Full revert writes a `preRevert` snapshot,
+  then `ClipboardRepository.replaceAll(items:pinboards:)` and restores
+  `hiddenHistoryItemIDs`.
+- Snapshots are independent from the JSON export, which stays limited to
+  grouped text.
+
 ## CloudKit Path
 
 The model is CloudKit-friendly but CloudKit is not turned on yet. To enable it:
@@ -86,7 +119,9 @@ The model is CloudKit-friendly but CloudKit is not turned on yet. To enable it:
 - Running with `swift run` is useful for development, but the packaged `.app`
   is better for macOS privacy prompts.
 - Direct paste needs Accessibility permission.
-- General history without group assignment is not part of backup/import.
-- Links, files, and images are intentionally excluded from backup/import to
-  keep JSON size under control.
+- General history without group assignment is not part of JSON backup/import
+  (automatic snapshots do include it).
+- Links, files, and images are intentionally excluded from JSON backup/import to
+  keep JSON size under control. Copied files are referenced by path only, even
+  in snapshots.
 - OCR, shared pinboards, and iOS support are intentionally out of scope.

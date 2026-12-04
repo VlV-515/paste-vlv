@@ -30,6 +30,9 @@ privacy-sensitive clipboard data.
 - `NSPersistentCloudKitContainer` is used in local mode; CloudKit options are
   intentionally disabled.
 - Import/export of groups uses versioned JSON backups with grouped texts only.
+- Automatic local snapshots (default every 3 h, kept 15 days) cover the full
+  state and power the Backup History window for diff, selective restore, and
+  full revert.
 - Pinboard chips can be reordered by drag and drop. Paste-inspired cards use
   dark surfaces, source-app identity, single/multi-file presentation, and rich
   URL previews. Drag a selection rectangle across cards for batch actions.

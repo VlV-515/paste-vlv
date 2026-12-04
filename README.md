@@ -47,6 +47,7 @@ No account. No subscription. No server to sign into. Your clipboard history stay
 - **Stay in control.** Pause capture, choose how long history is kept, clear it when needed, and keep data on-device.
 - **Use your language.** Paste vlv starts in English and can switch its interface to Spanish from Preferences.
 - **Move your saved text.** Export pinboards as a portable, versioned JSON backup and restore them later.
+- **Go back in time.** Automatic local backups (every 3 hours by default, kept 15 days) show what changed between snapshots and let you restore single items or everything.
 
 ## At a glance
 
@@ -187,7 +188,27 @@ Paste vlv opens in English by default. Go to **Preferences > General > Language*
 
 ## Backup and restore
 
-Paste vlv’s backup format is intentionally focused: it preserves the reusable text you organized, without producing giant archives full of screenshots and temporary clipboard noise.
+### Automatic backups (Time Machine style)
+
+Paste vlv takes local snapshots of your whole clipboard state: history, pinboards, favorites, pins, custom titles, hidden-from-history flags, and images.
+
+- **Schedule:** every 3 hours by default. Choose 1, 3, 6, 12, or 24 hours in **Preferences > General > Backups**. A missed backup (Mac asleep or app closed) runs on the next launch or wake.
+- **Retention:** 15 days by default (7, 15, or 30). Older snapshots are pruned automatically.
+- **No duplicates:** an automatic snapshot is skipped when nothing meaningful changed since the last one. Pasting or re-copying an existing item does not count as a change.
+- **Images survive:** image attachments are hard-linked into a shared, de-duplicated store, so an image can be restored even after its card was deleted.
+- **Back Up Now** creates a manual snapshot at any time.
+
+Open **Backup History…** from the menu-bar menu (`⌘B`) or Preferences. The window shows a timeline grouped by day with `+added −deleted ~changed` counts. Select a snapshot to see its changes:
+
+- **Compare with previous backup:** what changed in that window of time. Check items and **Restore Selected** to bring back that version; deleted items come back as they were before.
+- **Compare with current state:** what is missing now and what is new since. Restoring makes the selected items match the backup; new items can be removed.
+- **Revert Everything to This Backup…** replaces the whole state. A *Before revert* safety snapshot is made first, so a revert can itself be undone.
+
+Snapshots live in `~/Library/Application Support/PasteVLv/Snapshots/` and never leave your Mac.
+
+### JSON export of groups
+
+The JSON export format is intentionally focused: it preserves the reusable text you organized, without producing giant archives full of screenshots and temporary clipboard noise.
 
 ### Export
 
@@ -218,6 +239,7 @@ Choose **Import groups…** from the same menus and select a Paste vlv JSON arch
 
 - Clipboard items and pinboards persist locally in a Core Data SQLite store.
 - Captured images are stored locally in Application Support and referenced by the history store.
+- Automatic backups are stored locally in Application Support and pruned after the chosen retention period.
 - CloudKit is deliberately disabled. The storage layer is prepared for a future opt-in sync path, but no iCloud container, entitlements, account, or cross-Mac sync is active.
 - Capture can be paused at any time. The current implementation also has an internal per-app exclusion setting; a user-facing list for managing exclusions is not available yet.
 
