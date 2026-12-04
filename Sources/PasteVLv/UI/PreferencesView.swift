@@ -22,7 +22,7 @@ struct PreferencesView: View {
                     Label(AppCopy(language: appState.appLanguage).aboutTab, systemImage: "info.circle")
                 }
         }
-        .frame(width: 620, height: 460)
+        .frame(width: 620, height: 590)
     }
 }
 
@@ -186,6 +186,47 @@ private struct GeneralPreferencesView: View {
                     Button(copy.importGroups) {
                         appState.importHistoryInteractively()
                     }
+                }
+            }
+
+            SettingsRow(title: copy.backups) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(copy.enableBackups, isOn: $appState.backupsEnabled)
+
+                    HStack(spacing: 8) {
+                        Text(copy.backupEvery)
+                        Picker("", selection: $appState.backupInterval) {
+                            ForEach(BackupInterval.allCases) { interval in
+                                Text(copy.backupIntervalTitle(interval)).tag(interval)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 100)
+
+                        Text(copy.backupKeep)
+                            .padding(.leading, 6)
+                        Picker("", selection: $appState.backupRetention) {
+                            ForEach(BackupRetention.allCases) { retention in
+                                Text(copy.backupRetentionTitle(retention)).tag(retention)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 100)
+                    }
+                    .disabled(!appState.backupsEnabled)
+
+                    HStack(spacing: 10) {
+                        Button(copy.backupNow) {
+                            appState.createSnapshot(reason: .manual)
+                        }
+                        Button(copy.openBackupHistory) {
+                            appState.onOpenBackupHistory?()
+                        }
+                    }
+
+                    Text(copy.lastBackup(appState.lastBackupDate))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                 }
             }
 

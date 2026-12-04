@@ -61,8 +61,40 @@ final class AppState: ObservableObject {
         didSet { settings.appLanguage = appLanguage }
     }
 
+    @Published var backupsEnabled: Bool {
+        didSet {
+            settings.backupsEnabled = backupsEnabled
+            runScheduledBackupIfNeeded()
+        }
+    }
+
+    @Published var backupInterval: BackupInterval {
+        didSet {
+            settings.backupInterval = backupInterval
+            runScheduledBackupIfNeeded()
+        }
+    }
+
+    @Published var backupRetention: BackupRetention {
+        didSet {
+            settings.backupRetention = backupRetention
+            pruneSnapshots()
+        }
+    }
+
+    /// Date of the newest snapshot on disk.
+    @Published private(set) var lastBackupDate: Date?
+    /// Changes every time snapshots are written, deleted or applied.
+    @Published private(set) var backupRevision = UUID()
+
+    var onOpenBackupHistory: (() -> Void)?
+
     private let repository: ClipboardRepository
     let settings: AppSettings
+    let snapshotStore = SnapshotStore()
+    private let backupScheduler = BackupScheduler()
+    private let backupQueue = DispatchQueue(label: "dev.vlv.pastevlv.backups", qos: .utility)
+    private var isBackupRunning = false
     private var deletionHistory: [DeletedItems] = []
 
     init(repository: ClipboardRepository, settings: AppSettings) {
@@ -77,12 +109,22 @@ final class AppState: ObservableObject {
         self.retentionPolicy = settings.retentionPolicy
         self.openShortcut = settings.openShortcut
         self.appLanguage = settings.appLanguage
+        self.backupsEnabled = settings.backupsEnabled
+        self.backupInterval = settings.backupInterval
+        self.backupRetention = settings.backupRetention
     }
 
     func bootstrap() {
         repository.bootstrapPinboardsIfNeeded(language: appLanguage)
         refreshAll(resetSelection: true)
+        lastBackupDate = snapshotStore.list().first?.createdAt
+        // Snapshot before retention cleanup deletes expired items.
+        runScheduledBackupIfNeeded()
         cleanupExpiredItems()
+        backupScheduler.onTick = { [weak self] in
+            self?.runScheduledBackupIfNeeded()
+        }
+        backupScheduler.start()
     }
 
     func refreshAll(resetSelection: Bool = false) {
@@ -399,6 +441,186 @@ final class AppState: ObservableObject {
                 message: localizedTransferError(error),
                 style: .warning
             )
+        }
+    }
+
+    // MARK: - Backups
+
+    func runScheduledBackupIfNeeded() {
+        guard backupsEnabled, !isBackupRunning else { return }
+        if let lastCheck = settings.lastBackupCheckAt,
+           Date().timeIntervalSince(lastCheck) < backupInterval.seconds,
+           lastBackupDate != nil {
+            return
+        }
+        settings.lastBackupCheckAt = Date()
+        createSnapshot(reason: .automatic)
+    }
+
+    /// Writes a snapshot in the background. Automatic snapshots are skipped
+    /// when nothing changed since the newest one.
+    func createSnapshot(reason: SnapshotReason, completion: ((Bool) -> Void)? = nil) {
+        guard !isBackupRunning else {
+            completion?(false)
+            return
+        }
+        isBackupRunning = true
+
+        let contents = repository.fetchSnapshotContents()
+        let hidden = settings.hiddenHistoryItemIDs
+        let store = snapshotStore
+        let cutoff = backupRetention.cutoffDate
+
+        backupQueue.async { [weak self] in
+            let written = Self.writeSnapshot(
+                store: store,
+                contents: contents,
+                hidden: hidden,
+                reason: reason,
+                skipWhenUnchanged: reason != .manual
+            )
+            store.prune(olderThan: cutoff)
+            let newest = store.list().first?.createdAt
+
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isBackupRunning = false
+                self.lastBackupDate = newest
+                self.backupRevision = UUID()
+                completion?(written)
+            }
+        }
+    }
+
+    func deleteSnapshot(_ summary: SnapshotSummary) {
+        let store = snapshotStore
+        backupQueue.sync {
+            store.delete(summary)
+        }
+        lastBackupDate = store.list().first?.createdAt
+        backupRevision = UUID()
+    }
+
+    /// Current state in snapshot form, for comparing with a backup.
+    func currentSnapshotState() -> SnapshotState {
+        let contents = repository.fetchSnapshotContents()
+        let ids = Set(contents.items.map(\.id))
+        return SnapshotState(
+            items: contents.items.map { SnapshotItem(item: $0, attachmentKey: nil) },
+            pinboards: contents.pinboards.map(SnapshotPinboard.init(pinboard:)),
+            hiddenHistoryItemIDs: settings.hiddenHistoryItemIDs.intersection(ids)
+        )
+    }
+
+    /// Replaces the whole state with a snapshot. A safety snapshot of the
+    /// current state is written first.
+    func revertToSnapshot(_ summary: SnapshotSummary) throws {
+        let archive = try snapshotStore.load(summary)
+
+        let contents = repository.fetchSnapshotContents()
+        let hidden = settings.hiddenHistoryItemIDs
+        let store = snapshotStore
+        backupQueue.sync {
+            _ = Self.writeSnapshot(store: store, contents: contents, hidden: hidden, reason: .preRevert, skipWhenUnchanged: true)
+        }
+
+        let items = archive.items.map { $0.asClipboardItem(attachmentPath: store.restoredAttachmentPath(for: $0)) }
+        repository.replaceAll(items: items, pinboards: archive.pinboards.map(\.asPinboard))
+        settings.hiddenHistoryItemIDs = Set(archive.hiddenHistoryItemIDs)
+        deletionHistory.removeAll()
+        finishBackupChange()
+    }
+
+    /// Brings back the given item versions, along with any group they need.
+    func restoreSnapshotItems(_ items: [SnapshotItem], from state: SnapshotState) {
+        guard !items.isEmpty else { return }
+
+        let currentPinboardIDs = Set(repository.fetchPinboards().map(\.id))
+        let neededPinboardIDs = Set(items.compactMap(\.pinboardID)).subtracting(currentPinboardIDs)
+        let missingPinboards = state.pinboards.filter { neededPinboardIDs.contains($0.id) }
+        repository.restore(pinboards: missingPinboards.map(\.asPinboard))
+
+        repository.restore(items: items.map {
+            $0.asClipboardItem(attachmentPath: snapshotStore.restoredAttachmentPath(for: $0))
+        })
+
+        let ids = Set(items.map(\.id))
+        settings.restoreToHistory(ids.subtracting(state.hiddenHistoryItemIDs))
+        settings.hideFromHistory(ids.intersection(state.hiddenHistoryItemIDs))
+        finishBackupChange()
+    }
+
+    func removeItemsForBackup(_ itemIDs: Set<UUID>) {
+        guard !itemIDs.isEmpty else { return }
+        repository.delete(itemIDs: itemIDs)
+        settings.restoreToHistory(itemIDs)
+        finishBackupChange()
+    }
+
+    func restoreSnapshotPinboards(_ pinboards: [SnapshotPinboard]) {
+        repository.restore(pinboards: pinboards.map(\.asPinboard))
+        finishBackupChange()
+    }
+
+    func removePinboardsForBackup(_ pinboardIDs: Set<UUID>) {
+        for id in pinboardIDs {
+            repository.deletePinboard(id: id)
+            if selectedPinboardID == id {
+                selectedPinboardID = nil
+            }
+        }
+        finishBackupChange()
+    }
+
+    private func finishBackupChange() {
+        refreshAll(resetSelection: true)
+        lastBackupDate = snapshotStore.list().first?.createdAt
+        backupRevision = UUID()
+    }
+
+    private func pruneSnapshots() {
+        let store = snapshotStore
+        let cutoff = backupRetention.cutoffDate
+        backupQueue.async { [weak self] in
+            store.prune(olderThan: cutoff)
+            let newest = store.list().first?.createdAt
+            DispatchQueue.main.async {
+                self?.lastBackupDate = newest
+                self?.backupRevision = UUID()
+            }
+        }
+    }
+
+    nonisolated private static func writeSnapshot(
+        store: SnapshotStore,
+        contents: (items: [ClipboardItem], pinboards: [Pinboard]),
+        hidden: Set<UUID>,
+        reason: SnapshotReason,
+        skipWhenUnchanged: Bool
+    ) -> Bool {
+        let ids = Set(contents.items.map(\.id))
+        if skipWhenUnchanged, let latest = store.latest() {
+            let current = SnapshotState(
+                items: contents.items.map { SnapshotItem(item: $0, attachmentKey: nil) },
+                pinboards: contents.pinboards.map(SnapshotPinboard.init(pinboard:)),
+                hiddenHistoryItemIDs: hidden.intersection(ids)
+            )
+            if current.stateHash == latest.stateHash {
+                return false
+            }
+        }
+
+        do {
+            try store.write(
+                items: contents.items,
+                pinboards: contents.pinboards,
+                hiddenHistoryItemIDs: hidden,
+                reason: reason
+            )
+            return true
+        } catch {
+            NSLog("Unable to write backup snapshot: \(error.localizedDescription)")
+            return false
         }
     }
 

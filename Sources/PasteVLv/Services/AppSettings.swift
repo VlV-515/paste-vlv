@@ -27,6 +27,29 @@ enum RetentionPolicy: String, CaseIterable, Identifiable {
     }
 }
 
+enum BackupInterval: Int, CaseIterable, Identifiable {
+    case oneHour = 1
+    case threeHours = 3
+    case sixHours = 6
+    case twelveHours = 12
+    case oneDay = 24
+
+    var id: Int { rawValue }
+    var seconds: TimeInterval { TimeInterval(rawValue) * 3600 }
+}
+
+enum BackupRetention: Int, CaseIterable, Identifiable {
+    case sevenDays = 7
+    case fifteenDays = 15
+    case thirtyDays = 30
+
+    var id: Int { rawValue }
+
+    var cutoffDate: Date {
+        Calendar.current.date(byAdding: .day, value: -rawValue, to: Date()) ?? Date()
+    }
+}
+
 struct HotKeyShortcut: Codable, Equatable {
     let keyCode: UInt32
     let modifiers: UInt32
@@ -84,6 +107,24 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(hiddenHistoryItemIDs.map(\.uuidString), forKey: Keys.hiddenHistoryItemIDs) }
     }
 
+    @Published var backupsEnabled: Bool {
+        didSet { defaults.set(backupsEnabled, forKey: Keys.backupsEnabled) }
+    }
+
+    @Published var backupInterval: BackupInterval {
+        didSet { defaults.set(backupInterval.rawValue, forKey: Keys.backupInterval) }
+    }
+
+    @Published var backupRetention: BackupRetention {
+        didSet { defaults.set(backupRetention.rawValue, forKey: Keys.backupRetention) }
+    }
+
+    /// Last time an automatic backup ran, even when nothing had changed.
+    var lastBackupCheckAt: Date? {
+        get { defaults.object(forKey: Keys.lastBackupCheckAt) as? Date }
+        set { defaults.set(newValue, forKey: Keys.lastBackupCheckAt) }
+    }
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -100,6 +141,9 @@ final class AppSettings: ObservableObject {
         self.excludedBundleIDs = Set(excluded)
         self.openShortcut = Self.loadShortcut(defaults: defaults, key: Keys.openShortcut) ?? .defaultOpen
         self.appLanguage = AppLanguage(rawValue: defaults.string(forKey: Keys.appLanguage) ?? "") ?? .english
+        self.backupsEnabled = defaults.object(forKey: Keys.backupsEnabled) as? Bool ?? true
+        self.backupInterval = BackupInterval(rawValue: defaults.integer(forKey: Keys.backupInterval)) ?? .threeHours
+        self.backupRetention = BackupRetention(rawValue: defaults.integer(forKey: Keys.backupRetention)) ?? .fifteenDays
         self.hiddenHistoryItemIDs = Set((defaults.stringArray(forKey: Keys.hiddenHistoryItemIDs) ?? []).compactMap(UUID.init(uuidString:)))
     }
 
@@ -141,5 +185,9 @@ final class AppSettings: ObservableObject {
         static let openShortcut = "openShortcut"
         static let appLanguage = "appLanguage"
         static let hiddenHistoryItemIDs = "hiddenHistoryItemIDs"
+        static let backupsEnabled = "backupsEnabled"
+        static let backupInterval = "backupInterval"
+        static let backupRetention = "backupRetention"
+        static let lastBackupCheckAt = "lastBackupCheckAt"
     }
 }

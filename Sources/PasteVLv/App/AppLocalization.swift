@@ -103,6 +103,106 @@ struct AppCopy {
     var importFailed: String { choose("Could not import", "No se pudo importar") }
     var file: String { choose("File", "Archivo") }
 
+    // MARK: Backups
+
+    var backups: String { choose("Backups:", "Backups:") }
+    var backupHistoryMenu: String { choose("Backup History...", "Historial de backups...") }
+    var backupHistoryTitle: String { choose("Backup History", "Historial de backups") }
+    var enableBackups: String { choose("Back up automatically", "Hacer backup automático") }
+    var backupEvery: String { choose("Every", "Cada") }
+    var backupKeep: String { choose("Keep", "Conservar") }
+    var backupNow: String { choose("Back Up Now", "Hacer backup ahora") }
+    var openBackupHistory: String { choose("Open History...", "Abrir historial...") }
+    var noBackupsYet: String { choose("No backups yet", "Aún no hay backups") }
+    var backupUpToDate: String { choose("No changes since the last backup.", "Sin cambios desde el último backup.") }
+    var compareWith: String { choose("Compare with:", "Comparar con:") }
+    var comparePrevious: String { choose("Previous backup", "Backup anterior") }
+    var compareCurrent: String { choose("Current state", "Estado actual") }
+    var addedSection: String { choose("Added", "Agregadas") }
+    var removedSection: String { choose("Deleted", "Eliminadas") }
+    var modifiedSection: String { choose("Changed", "Modificadas") }
+    var groupsSection: String { choose("Groups", "Grupos") }
+    var onlyInBackupSection: String { choose("Missing now (in this backup)", "Faltan ahora (están en este backup)") }
+    var onlyNowSection: String { choose("New since this backup", "Nuevas desde este backup") }
+    var noChanges: String { choose("No changes", "Sin cambios") }
+    var firstBackup: String { choose("First backup: everything it contains", "Primer backup: todo lo que contiene") }
+    var restoreSelected: String { choose("Restore Selected", "Restaurar seleccionadas") }
+    var revertAll: String { choose("Revert Everything to This Backup...", "Revertir todo a este backup...") }
+    var deleteBackup: String { choose("Delete Backup", "Eliminar backup") }
+    var revertConfirmationTitle: String { choose("Revert everything to this backup?", "¿Revertir todo a este backup?") }
+    var revertConfirmationButton: String { choose("Revert", "Revertir") }
+    var deleteBackupConfirmationTitle: String { choose("Delete this backup?", "¿Eliminar este backup?") }
+    var deleteBackupConfirmationMessage: String { choose("This backup will be removed from disk. This cannot be undone.", "Este backup se borrará del disco. No se puede deshacer.") }
+    var revertFailed: String { choose("Could not revert", "No se pudo revertir") }
+    var selectBackup: String { choose("Select a backup", "Selecciona un backup") }
+    var loading: String { choose("Loading...", "Cargando...") }
+    var today: String { choose("Today", "Hoy") }
+    var yesterday: String { choose("Yesterday", "Ayer") }
+    var noTitle: String { choose("(empty)", "(vacío)") }
+
+    func lastBackup(_ date: Date?) -> String {
+        guard let date else { return noBackupsYet }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: language == .english ? "en_US" : "es_MX")
+        formatter.unitsStyle = .full
+        return choose("Last backup: ", "Último backup: ") + formatter.localizedString(for: date, relativeTo: Date())
+    }
+
+    func revertConfirmationMessage(_ date: String) -> String {
+        choose(
+            "Items, groups and history will go back to how they were on \(date). A safety backup of the current state is made first, so you can undo this from this window.",
+            "Tarjetas, grupos e historial volverán a como estaban el \(date). Antes se crea un backup de seguridad del estado actual, así que puedes deshacerlo desde esta ventana."
+        )
+    }
+
+    func backupIntervalTitle(_ interval: BackupInterval) -> String {
+        switch interval {
+        case .oneHour: return choose("1 hour", "1 hora")
+        case .oneDay: return choose("24 hours", "24 horas")
+        default: return choose("\(interval.rawValue) hours", "\(interval.rawValue) horas")
+        }
+    }
+
+    func backupRetentionTitle(_ retention: BackupRetention) -> String {
+        choose("\(retention.rawValue) days", "\(retention.rawValue) días")
+    }
+
+    func backupReasonTitle(_ reason: SnapshotReason) -> String {
+        switch reason {
+        case .automatic: return choose("Automatic", "Automático")
+        case .manual: return choose("Manual", "Manual")
+        case .preRevert: return choose("Before revert", "Antes de revertir")
+        }
+    }
+
+    func snapshotFieldTitle(_ field: SnapshotField) -> String {
+        switch field {
+        case .title: return choose("title", "título")
+        case .content: return choose("content", "contenido")
+        case .group: return choose("group", "grupo")
+        case .favorite: return choose("favorite", "favorito")
+        case .pinned: return choose("pinned", "fijado")
+        case .order: return choose("order", "orden")
+        case .history: return choose("visible in history", "visible en historial")
+        }
+    }
+
+    func restoreAction(itemCount: Int) -> String {
+        choose("Restore \(itemCount) selected", "Restaurar \(itemCount) seleccionadas")
+    }
+
+    func removeAction(itemCount: Int) -> String {
+        choose("Remove \(itemCount) new", "Quitar \(itemCount) nuevas")
+    }
+
+    func pinboardChangeTitle(_ kind: SnapshotPinboardChangeKind) -> String {
+        switch kind {
+        case .added: return choose("added", "agregado")
+        case .removed: return choose("deleted", "eliminado")
+        case .modified: return choose("changed", "modificado")
+        }
+    }
+
     func retentionTitle(for policy: RetentionPolicy) -> String {
         switch (language, policy) {
         case (.english, .oneDay): return "Day"

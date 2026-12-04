@@ -7,7 +7,7 @@ import Foundation
 /// - `blobs/<contentHash>.<ext>`: image attachments shared between snapshots.
 ///
 /// The store holds no mutable state; callers serialize writes.
-final class SnapshotStore {
+final class SnapshotStore: @unchecked Sendable {
     let rootURL: URL
     let snapshotsURL: URL
     let blobsURL: URL
