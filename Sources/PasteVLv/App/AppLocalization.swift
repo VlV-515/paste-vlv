@@ -139,6 +139,10 @@ struct AppCopy {
     var today: String { choose("Today", "Hoy") }
     var yesterday: String { choose("Yesterday", "Ayer") }
     var noTitle: String { choose("(empty)", "(vacío)") }
+    var searchBackup: String { choose("Search this backup", "Buscar en este backup") }
+    var listView: String { choose("List", "Lista") }
+    var gridView: String { choose("Cards", "Tarjetas") }
+    var noSearchResults: String { choose("No matches", "Sin resultados") }
 
     func lastBackup(_ date: Date?) -> String {
         guard let date else { return noBackupsYet }

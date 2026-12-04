@@ -97,6 +97,15 @@ final class SnapshotStore: @unchecked Sendable {
 
     // MARK: - Attachments
 
+    /// Fast lookup for the usual `.tiff` blob, falling back to a directory scan.
+    func blobPath(forKey key: String) -> String? {
+        let tiff = blobsURL.appendingPathComponent("\(key).tiff").path
+        if FileManager.default.fileExists(atPath: tiff) {
+            return tiff
+        }
+        return blobURL(forKey: key)?.path
+    }
+
     func blobURL(forKey key: String) -> URL? {
         let urls = (try? FileManager.default.contentsOfDirectory(at: blobsURL, includingPropertiesForKeys: nil)) ?? []
         return urls.first { $0.deletingPathExtension().lastPathComponent == key }

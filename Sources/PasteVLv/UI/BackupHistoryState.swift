@@ -19,6 +19,11 @@ enum BackupRowAction: Equatable {
 
 @MainActor
 final class BackupHistoryState: ObservableObject {
+    enum ViewMode: String, Hashable {
+        case list
+        case grid
+    }
+
     enum CompareMode: Hashable {
         case previous
         case current
@@ -43,6 +48,10 @@ final class BackupHistoryState: ObservableObject {
     @Published private(set) var diff: SnapshotDiff?
     @Published private(set) var isLoadingDiff = false
     @Published var selectedRowIDs: Set<String> = []
+    @Published var searchText = ""
+    @Published var viewMode: ViewMode = ViewMode(rawValue: UserDefaults.standard.string(forKey: "backupHistoryViewMode") ?? "") ?? .list {
+        didSet { UserDefaults.standard.set(viewMode.rawValue, forKey: "backupHistoryViewMode") }
+    }
 
     /// State of the selected snapshot and the state it is compared against.
     private(set) var targetState: SnapshotState = .empty
@@ -281,12 +290,61 @@ final class BackupHistoryState: ObservableObject {
         appState.createSnapshot(reason: .manual)
     }
 
+    // MARK: - Search
+
+    /// Diff narrowed to rows matching the search text.
+    var filteredDiff: SnapshotDiff? {
+        guard let diff else { return nil }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return diff }
+
+        func matches(_ item: SnapshotItem) -> Bool {
+            [
+                item.customTitle,
+                item.preview,
+                item.searchableText,
+                item.text,
+                item.urlString,
+                item.filePath,
+                item.sourceAppName,
+                pinboardName(for: item.pinboardID)
+            ]
+            .contains { $0?.localizedCaseInsensitiveContains(query) == true }
+        }
+
+        return SnapshotDiff(
+            added: diff.added.filter(matches),
+            removed: diff.removed.filter(matches),
+            modified: diff.modified.filter { matches($0.new) || matches($0.old) },
+            pinboards: diff.pinboards.filter { change in
+                [change.old?.name, change.new?.name].contains { $0?.localizedCaseInsensitiveContains(query) == true }
+            }
+        )
+    }
+
     // MARK: - Display helpers
 
-    func pinboardName(for id: UUID?) -> String? {
+    func pinboard(for id: UUID?) -> SnapshotPinboard? {
         guard let id else { return nil }
         return (targetState.pinboards + baseState.pinboards + appState.pinboards.map(SnapshotPinboard.init(pinboard:)))
-            .first { $0.id == id }?.name
+            .first { $0.id == id }
+    }
+
+    func pinboardName(for id: UUID?) -> String? {
+        pinboard(for: id)?.name
+    }
+
+    /// Item ready for the card preview: images point at the backup copy when
+    /// the original attachment is gone.
+    func displayItem(_ item: SnapshotItem) -> ClipboardItem {
+        guard item.kind == .image,
+              let path = item.attachmentPath,
+              !FileManager.default.fileExists(atPath: path),
+              let key = item.attachmentKey,
+              let blob = appState.snapshotStore.blobPath(forKey: key) else {
+            return item.asClipboardItem()
+        }
+        return item.asClipboardItem(attachmentPath: blob)
     }
 
     static func longDate(_ date: Date, language: AppLanguage) -> String {

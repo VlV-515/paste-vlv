@@ -627,7 +627,7 @@ private struct PinboardTab: View {
     }
 }
 
-private struct ClipboardCard: View {
+struct ClipboardCard: View {
     let item: ClipboardItem
     let index: Int
     let accentHex: String
@@ -653,11 +653,22 @@ private struct ClipboardCard: View {
     let onTitleEditingChanged: (Bool) -> Void
     let onReorderChanged: (CGPoint) -> Void
     let onReorderEnded: (CGPoint) -> Void
+    /// Read-only cards (backup history) only toggle selection on click.
+    var isReadOnly = false
     @State private var isEditingTitle = false
     @State private var titleDraft = ""
     @FocusState private var isTitleFocused: Bool
 
     var body: some View {
+        if isReadOnly {
+            cardSurface
+                .onTapGesture(perform: onSelect)
+        } else {
+            interactiveCard
+        }
+    }
+
+    private var cardSurface: some View {
         VStack(spacing: 0) {
             header
             previewArea
@@ -688,6 +699,10 @@ private struct ClipboardCard: View {
         )
         .shadow(color: cardShadowColor, radius: isSelected || usesPinboardAppearance ? 8 : 5, y: 2)
         .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+
+    private var interactiveCard: some View {
+        cardSurface
         .background(
             CardPointerMonitor(
                 onMouseDown: onMouseDown,
@@ -772,7 +787,7 @@ private struct ClipboardCard: View {
     }
 
     private func handleTitleTap() {
-        if isSelected {
+        if isSelected && !isReadOnly {
             startTitleEditing()
         } else {
             onSelect()
@@ -1088,7 +1103,7 @@ private struct TextCardPreview: View {
     }
 }
 
-private enum ClipboardSourceAppearance {
+enum ClipboardSourceAppearance {
     static func colorHex(for item: ClipboardItem) -> String {
         let bundleID = item.sourceAppBundleID?.lowercased() ?? ""
 

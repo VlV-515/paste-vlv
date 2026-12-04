@@ -90,6 +90,8 @@ struct BackupHistoryView: View {
             VStack(spacing: 0) {
                 header(summary)
                 Divider()
+                toolbar
+                Divider()
                 diffContent
                 Divider()
                 footer
@@ -126,88 +128,246 @@ struct BackupHistoryView: View {
         .padding(.vertical, 12)
     }
 
+    private var toolbar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField(copy.searchBackup, text: $state.searchText)
+                    .textFieldStyle(.plain)
+                if !state.searchText.isEmpty {
+                    Button {
+                        state.searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(Color(nsColor: .textBackgroundColor).opacity(0.6))
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
+            )
+
+            Picker("", selection: $state.viewMode) {
+                Image(systemName: "list.bullet")
+                    .help(copy.listView)
+                    .tag(BackupHistoryState.ViewMode.list)
+                Image(systemName: "square.grid.2x2")
+                    .help(copy.gridView)
+                    .tag(BackupHistoryState.ViewMode.grid)
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(width: 90)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
     @ViewBuilder
     private var diffContent: some View {
         if state.isLoadingDiff && state.diff == nil {
             ProgressView(copy.loading)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let diff = state.diff {
-            if diff.isEmpty {
-                Text(copy.noChanges)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let fullDiff = state.diff, let diff = state.filteredDiff {
+            if fullDiff.isEmpty {
+                placeholder(copy.noChanges)
+            } else if diff.isEmpty {
+                placeholder(copy.noSearchResults)
+            } else if state.viewMode == .grid {
+                gridContent(diff)
             } else {
-                List {
-                    if state.isFirstSnapshot && state.compareMode == .previous {
-                        Text(copy.firstBackup)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
-                    itemSection(
-                        title: state.compareMode == .current ? copy.onlyInBackupSection : copy.addedSection,
-                        key: "added",
-                        items: diff.added,
-                        symbol: "plus.circle.fill",
-                        tint: .green
-                    )
-                    itemSection(
-                        title: state.compareMode == .current ? copy.onlyNowSection : copy.removedSection,
-                        key: "removed",
-                        items: diff.removed,
-                        symbol: state.compareMode == .current ? "sparkles" : "minus.circle.fill",
-                        tint: state.compareMode == .current ? .blue : .red
-                    )
-                    modifiedSection(diff.modified)
-                    pinboardSection(diff.pinboards)
-                }
-                .listStyle(.inset)
+                listContent(diff)
             }
         } else {
             Spacer()
         }
     }
 
-    @ViewBuilder
-    private func itemSection(title: String, key: String, items: [SnapshotItem], symbol: String, tint: Color) -> some View {
-        if !items.isEmpty {
-            Section(header: sectionHeader(title, count: items.count, rowIDs: items.map { BackupHistoryState.rowID(key, $0.id) })) {
-                ForEach(items) { item in
-                    let rowID = BackupHistoryState.rowID(key, item.id)
-                    DiffItemRow(
-                        item: item,
-                        symbol: symbol,
-                        tint: tint,
-                        groupName: state.pinboardName(for: item.pinboardID),
-                        detail: nil,
-                        isSelected: state.selectedRowIDs.contains(rowID),
-                        copy: copy
-                    ) {
-                        state.toggleRow(rowID)
+    private func placeholder(_ text: String) -> some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - Sections
+
+    private struct DiffEntry: Identifiable {
+        let rowID: String
+        let item: SnapshotItem
+        let symbol: String
+        let tint: Color
+        let detail: String?
+        var id: String { rowID }
+    }
+
+    private struct DiffSection: Identifiable {
+        let key: String
+        let title: String
+        let entries: [DiffEntry]
+        var id: String { key }
+    }
+
+    private func sections(for diff: SnapshotDiff) -> [DiffSection] {
+        let isCurrent = state.compareMode == .current
+        let added = DiffSection(
+            key: "added",
+            title: isCurrent ? copy.onlyInBackupSection : copy.addedSection,
+            entries: diff.added.map {
+                DiffEntry(rowID: BackupHistoryState.rowID("added", $0.id), item: $0, symbol: "plus.circle.fill", tint: .green, detail: nil)
+            }
+        )
+        let removed = DiffSection(
+            key: "removed",
+            title: isCurrent ? copy.onlyNowSection : copy.removedSection,
+            entries: diff.removed.map {
+                DiffEntry(
+                    rowID: BackupHistoryState.rowID("removed", $0.id),
+                    item: $0,
+                    symbol: isCurrent ? "sparkles" : "minus.circle.fill",
+                    tint: isCurrent ? .blue : .red,
+                    detail: nil
+                )
+            }
+        )
+        let modified = DiffSection(
+            key: "modified",
+            title: copy.modifiedSection,
+            entries: diff.modified.map {
+                DiffEntry(rowID: BackupHistoryState.rowID("modified", $0.id), item: $0.new, symbol: "pencil.circle.fill", tint: .orange, detail: changeDetail($0))
+            }
+        )
+        return [added, removed, modified].filter { !$0.entries.isEmpty }
+    }
+
+    private func listContent(_ diff: SnapshotDiff) -> some View {
+        List {
+            firstBackupNote
+            ForEach(sections(for: diff)) { section in
+                Section(header: sectionHeader(section.title, count: section.entries.count, rowIDs: section.entries.map(\.rowID))) {
+                    ForEach(section.entries) { entry in
+                        DiffItemRow(
+                            item: entry.item,
+                            symbol: entry.symbol,
+                            tint: entry.tint,
+                            group: state.pinboard(for: entry.item.pinboardID),
+                            detail: entry.detail,
+                            isSelected: state.selectedRowIDs.contains(entry.rowID),
+                            copy: copy
+                        ) {
+                            state.toggleRow(entry.rowID)
+                        }
                     }
                 }
             }
+            pinboardSection(diff.pinboards)
         }
+        .listStyle(.inset)
+    }
+
+    private func gridContent(_ diff: SnapshotDiff) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 18) {
+                firstBackupNote
+                    .padding(.horizontal, 16)
+                ForEach(sections(for: diff)) { section in
+                    VStack(alignment: .leading, spacing: 10) {
+                        sectionHeader(section.title, count: section.entries.count, rowIDs: section.entries.map(\.rowID))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 16)
+                        LazyVGrid(
+                            columns: [GridItem(.adaptive(minimum: 268, maximum: 268), spacing: 16, alignment: .top)],
+                            alignment: .leading,
+                            spacing: 18
+                        ) {
+                            ForEach(Array(section.entries.enumerated()), id: \.element.id) { index, entry in
+                                gridCard(entry, index: index)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
+                if !diff.pinboards.isEmpty {
+                    List { pinboardSection(diff.pinboards) }
+                        .listStyle(.inset)
+                        .frame(height: CGFloat(diff.pinboards.count) * 30 + 40)
+                }
+            }
+            .padding(.vertical, 14)
+        }
+        .background(Color.black.opacity(0.25))
+    }
+
+    private func gridCard(_ entry: DiffEntry, index: Int) -> some View {
+        let item = state.displayItem(entry.item)
+        let group = state.pinboard(for: entry.item.pinboardID)
+        let isSelected = state.selectedRowIDs.contains(entry.rowID)
+        return VStack(alignment: .leading, spacing: 6) {
+            ClipboardCard(
+                item: item,
+                index: index,
+                accentHex: group?.colorHex ?? "#6EA7F7",
+                sourceColorHex: ClipboardSourceAppearance.colorHex(for: item),
+                pinboardName: group?.name,
+                showsPinboardReference: true,
+                pinboards: [],
+                copy: copy,
+                isSelected: isSelected,
+                allowsDrag: false,
+                allowsReorder: false,
+                reorderFrame: nil,
+                onSelect: { state.toggleRow(entry.rowID) },
+                onMouseDown: { _ in },
+                dragPayload: { "" },
+                onPaste: {},
+                onPastePlain: {},
+                onFavorite: {},
+                onPin: {},
+                onDelete: {},
+                onAssign: { _ in },
+                onRename: { _ in },
+                onTitleEditingChanged: { _ in },
+                onReorderChanged: { _ in },
+                onReorderEnded: { _ in },
+                isReadOnly: true
+            )
+            .overlay(alignment: .topLeading) {
+                HStack(spacing: 4) {
+                    SelectionMark(isSelected: isSelected)
+                    Image(systemName: entry.symbol)
+                        .foregroundStyle(entry.tint)
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .padding(5)
+                .background(.black.opacity(0.55), in: Capsule())
+                .offset(x: -6, y: -8)
+            }
+
+            if let detail = entry.detail {
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+                    .frame(width: 268, alignment: .leading)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.leading, 6)
     }
 
     @ViewBuilder
-    private func modifiedSection(_ changes: [SnapshotItemChange]) -> some View {
-        if !changes.isEmpty {
-            Section(header: sectionHeader(copy.modifiedSection, count: changes.count, rowIDs: changes.map { BackupHistoryState.rowID("modified", $0.id) })) {
-                ForEach(changes) { change in
-                    let rowID = BackupHistoryState.rowID("modified", change.id)
-                    DiffItemRow(
-                        item: change.new,
-                        symbol: "pencil.circle.fill",
-                        tint: .orange,
-                        groupName: state.pinboardName(for: change.new.pinboardID),
-                        detail: changeDetail(change),
-                        isSelected: state.selectedRowIDs.contains(rowID),
-                        copy: copy
-                    ) {
-                        state.toggleRow(rowID)
-                    }
-                }
-            }
+    private var firstBackupNote: some View {
+        if state.isFirstSnapshot && state.compareMode == .previous {
+            Text(copy.firstBackup)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -223,11 +383,7 @@ struct BackupHistoryView: View {
                     } label: {
                         HStack(spacing: 10) {
                             SelectionMark(isSelected: state.selectedRowIDs.contains(rowID))
-                            Circle()
-                                .fill(Color(hex: pinboard.colorHex))
-                                .frame(width: 10, height: 10)
-                            Text(pinboardTitle(change))
-                                .lineLimit(1)
+                            GroupChip(name: pinboardTitle(change), colorHex: pinboard.colorHex)
                             Spacer()
                             Text(copy.pinboardChangeTitle(change.kind))
                                 .font(.system(size: 11))
@@ -353,7 +509,7 @@ private struct DiffItemRow: View {
     let item: SnapshotItem
     let symbol: String
     let tint: Color
-    let groupName: String?
+    let group: SnapshotPinboard?
     let detail: String?
     let isSelected: Bool
     let copy: AppCopy
@@ -376,8 +532,8 @@ private struct DiffItemRow: View {
                         .lineLimit(2)
                     HStack(spacing: 6) {
                         Text(copy.clipboardKindTitle(item.kind))
-                        if let groupName {
-                            Text("· \(groupName)")
+                        if let group {
+                            GroupChip(name: group.name, colorHex: group.colorHex)
                         }
                         if item.isFavorite { Image(systemName: "star.fill") }
                         if item.isPinned { Image(systemName: "pin.fill") }
@@ -406,6 +562,27 @@ private struct DiffItemRow: View {
         case .image: return "photo"
         case .file: return "doc"
         }
+    }
+}
+
+private struct GroupChip: View {
+    let name: String
+    let colorHex: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(Color(hex: colorHex))
+                .frame(width: 8, height: 8)
+            Text(name)
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.primary.opacity(0.85))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 2)
+        .background(Color(hex: colorHex).opacity(0.22), in: Capsule())
+        .overlay(Capsule().stroke(Color(hex: colorHex).opacity(0.55), lineWidth: 1))
     }
 }
 
