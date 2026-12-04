@@ -17,12 +17,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: NSPanel?
     private var preferencesWindow: NSWindow?
     private var aboutWindow: NSWindow?
+    private var backupHistoryWindow: NSWindow?
+    private var backupHistoryState: BackupHistoryState?
     private var pasteTargetApplication: NSRunningApplication?
     private var outsidePanelClickMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        appState.onOpenBackupHistory = { [weak self] in
+            self?.showBackupHistory()
+        }
         appState.bootstrap()
         configureStatusItem()
         configurePanel()
@@ -66,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: copy.preferences, action: #selector(showPreferencesFromMenu), keyEquivalent: ","))
         menu.addItem(NSMenuItem(title: copy.exportGroups, action: #selector(exportHistoryFromMenu), keyEquivalent: "e"))
         menu.addItem(NSMenuItem(title: copy.importGroups, action: #selector(importHistoryFromMenu), keyEquivalent: "i"))
+        menu.addItem(NSMenuItem(title: copy.backupHistoryMenu, action: #selector(showBackupHistoryFromMenu), keyEquivalent: "b"))
         menu.addItem(NSMenuItem(title: settings.isCapturePaused ? copy.resumeCapture : copy.pauseCapture, action: #selector(toggleCapturePause), keyEquivalent: "p"))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: copy.quit, action: #selector(quit), keyEquivalent: "q"))
@@ -163,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.updateStatusMenu()
                 self?.preferencesWindow?.title = AppCopy(language: language).preferences
                 self?.aboutWindow?.title = AppCopy(language: language).about
+                self?.backupHistoryWindow?.title = AppCopy(language: language).backupHistoryTitle
                 self?.aboutWindow?.contentViewController = NSHostingController(rootView: AboutView(language: language, expanded: true))
             }
             .store(in: &cancellables)
@@ -234,6 +241,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         aboutWindow?.makeKeyAndOrderFront(nil)
     }
 
+    private func showBackupHistory() {
+        if backupHistoryWindow == nil {
+            let state = BackupHistoryState(appState: appState)
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 960, height: 620),
+                styleMask: [.titled, .closable, .resizable, .miniaturizable],
+                backing: .buffered,
+                defer: false
+            )
+            window.title = AppCopy(language: settings.appLanguage).backupHistoryTitle
+            window.minSize = NSSize(width: 820, height: 520)
+            window.isReleasedWhenClosed = false
+            window.setFrameAutosaveName("BackupHistoryWindow")
+            window.center()
+            window.contentViewController = NSHostingController(rootView: BackupHistoryView(state: state))
+            backupHistoryState = state
+            backupHistoryWindow = window
+        } else {
+            backupHistoryState?.reload()
+        }
+
+        NSApp.activate(ignoringOtherApps: true)
+        backupHistoryWindow?.makeKeyAndOrderFront(nil)
+    }
+
     private func handlePaste(item: ClipboardItem, plainText: Bool) {
         let pasteAsPlainText = plainText || settings.pastePlainTextByDefault
         if settings.directPasteEnabled {
@@ -303,6 +335,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func importHistoryFromMenu() {
         appState.importHistoryInteractively()
+    }
+
+    @objc private func showBackupHistoryFromMenu() {
+        showBackupHistory()
     }
 
     @objc private func toggleCapturePause() {
