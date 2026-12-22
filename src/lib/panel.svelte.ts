@@ -29,6 +29,8 @@ class Panel {
   target = $state<string | null>(null);
   #canUndo = false;
   #load = 0;
+  /** The last load that started. */
+  #loading: Promise<void> = Promise.resolve();
 
   ids = $derived(this.cards.map((card) => card.id));
   /** Cards of a group can be sorted by hand, unless a search hides some. */
@@ -53,7 +55,11 @@ class Panel {
     return this.load(true);
   }
 
-  async load(fromStart = false) {
+  load(fromStart = false) {
+    return (this.#loading = this.#read(fromStart));
+  }
+
+  async #read(fromStart: boolean) {
     const load = ++this.#load;
     const history = await session.run(api.loadHistory(this.search, this.place));
     // A newer search may have started meanwhile.
@@ -97,6 +103,14 @@ class Panel {
   // Cards
 
   paste = (id: string | null | undefined, plain = false) => id && session.run(api.paste(id, plain));
+
+  /** Keys can come before the search ends, and they are for what it finds. */
+  async pasteFound(find: () => string | null | undefined, plain = false) {
+    let load;
+    do await (load = this.#loading);
+    while (load !== this.#loading);
+    await this.paste(find(), plain);
+  }
 
   async remove(ids: string[]) {
     if (!ids.length) return;
@@ -241,7 +255,7 @@ class Panel {
     const press = mods + (e.key.length === 1 ? e.key.toLowerCase() : e.key);
     const digit = /^⌘([1-9])$/.exec(press);
     if (digit) {
-      void this.paste(this.ids[Number(digit[1]) - 1]);
+      void this.pasteFound(() => this.ids[Number(digit[1]) - 1]);
       return true;
     }
     switch (press) {
@@ -261,7 +275,7 @@ class Panel {
         return true;
       case 'Enter':
       case '⇧Enter':
-        void this.paste(this.selection.focus, e.shiftKey);
+        void this.pasteFound(() => this.selection.focus, e.shiftKey);
         return true;
       case 'Delete':
       case '⌘Backspace':
