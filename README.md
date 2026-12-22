@@ -55,6 +55,8 @@ Version 2 is a complete rewrite, from Swift to Rust. The app takes more space on
 | | 1.9.0 (Swift) | 2.0.0 (Rust) | |
 | --- | --- | --- | --- |
 | Opening the panel | 75 ms | **20 ms** | 3.7× faster |
+| From `⏎` to pasted in another app | 272 ms | **230 ms** | 1.2× faster |
+| The same, with a large image | 740 to 1,080 ms | **260 ms** | About 3× faster |
 | Searching 1,000 items | 4.6 ms | **2.2 ms** | 2.1× faster |
 | Saving a copied text | 0.32 ms | **0.08 ms** | 4× faster |
 | Making a backup | 27 ms | **7.8 ms** | 3.5× faster |

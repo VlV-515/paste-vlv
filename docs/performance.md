@@ -35,6 +35,26 @@ with their data in temporary folders.
   in the main process after the large images. Reading images in parts and
   returning unused memory left it at 41 MB.
 
+## Real use
+
+The packaged apps, with the Accessibility permission. A small app pressed the real
+keys and received the paste. The Mac was busy with other work, with a load of 33 to
+95, so these times are longer than the ones above. 1.9.0 ran before and after the
+last round of 2.0.0.
+
+| | 1.9.0 | 2.0.0 |
+| --- | --- | --- |
+| From the shortcut to the panel, median of 15, by round | 93, 112 ms | 46, 31, 35 ms |
+| From `⏎` to pasted, median of 8, by round | 272, 273 ms | 229, 227, 230 ms |
+| The same, with an image of 2560 × 1600 | 1,084, 741 ms | 226, 253, 261 ms |
+
+- Version 2 waits 200 ms before it pastes, so the other app can get the focus back.
+- Version 2 pasted a text, a link, an image, one file and four files, also with
+  `⌘2` and over a full-screen app. One of its 15 searches pasted nothing: the app
+  never registered the key. It did not happen again and its cause is not known.
+- Version 1 pasted nothing after two of the searches, in both rounds. The cause was
+  not investigated, and it could be the test.
+
 ## The core
 
 The same operations without a window, in release mode. Medians of 7 to 40 runs.
