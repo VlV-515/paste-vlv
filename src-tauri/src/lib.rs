@@ -1,7 +1,16 @@
 #![deny(unsafe_code)]
 
+mod cards;
 mod error;
+mod legacy;
 mod macos;
+mod models;
+#[cfg(test)]
+mod parity_tests;
+mod settings;
+mod snapshots;
+mod store;
+mod transfer;
 
 use macos::{panel, paste};
 use tauri::ActivationPolicy;
