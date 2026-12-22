@@ -10,7 +10,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask};
 
 pub const LABEL: &str = "panel";
-const HEIGHT: f64 = 412.0;
+const HEIGHT: f64 = 384.0;
 
 /// Apart, because the macro brings its own imports.
 mod class {

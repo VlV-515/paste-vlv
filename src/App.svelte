@@ -1,10 +1,24 @@
 <script lang="ts">
-  import { invoke } from '@tauri-apps/api/core';
-  import { listen } from '@tauri-apps/api/event';
-  let search: HTMLInputElement;
-  listen('panel-shown', () => {
-    search.focus();
-    setTimeout(() => invoke('report', { text: `focus ${document.hasFocus()} input ${document.activeElement === search} size ${innerWidth}x${innerHeight}` }), 400);
+  import { MediaQuery } from 'svelte/reactivity';
+  import ConfirmDialog from './components/ConfirmDialog.svelte';
+  import Panel from './components/Panel.svelte';
+  import Toasts from './components/Toasts.svelte';
+  import { language } from './lib/i18n.svelte';
+  import { session } from './lib/session.svelte';
+
+  const light = new MediaQuery('prefers-color-scheme: light', false);
+  const theme = $derived.by(() => {
+    const chosen = session.settings?.theme ?? 'system';
+    return chosen === 'system' ? (light.current ? 'light' : 'dark') : chosen;
+  });
+  $effect.pre(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = language.current;
   });
 </script>
-<input class="field" bind:this={search} />
+
+{#await session.start() then}
+  <Panel />
+{/await}
+{#if session.question}<ConfirmDialog question={session.question} />{/if}
+<Toasts />

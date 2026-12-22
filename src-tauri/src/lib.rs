@@ -83,6 +83,7 @@ pub fn run() {
             commands::load_history,
             commands::paste_card,
             commands::hide_panel,
+            commands::quit,
             commands::toggle_favorite,
             commands::toggle_pinned,
             commands::rename_card,

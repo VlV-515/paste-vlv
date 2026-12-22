@@ -44,6 +44,12 @@ pub fn hide_panel(app: AppHandle) {
     panel::hide(&app);
 }
 
+/// The menu bar icon may be hidden, so the panel can quit too.
+#[tauri::command]
+pub fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
 /// Changes the store and tells every window.
 fn change<T>(app: &AppHandle, work: impl FnOnce(&mut Store) -> Result<T>) -> Result<T> {
     let result = work(&mut app.state::<App>().store())?;

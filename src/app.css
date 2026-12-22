@@ -1,4 +1,4 @@
-/* Ayu tokens. Components, the diff editor and the terminal read only these. */
+/* Ayu tokens, shared with the other apps of the family. Components read only these. */
 :root {
   color-scheme: dark;
   --bg: #0b0e14;
@@ -6,6 +6,7 @@
   --raised: #171c26;
   --line: #252c38;
   --ink: #c8c6bf;
+  --strong: #ece9e1;
   --muted: #8d95a1;
   --accent: #e6b450;
   --accent-ink: #e6b450;
@@ -18,30 +19,23 @@
   --keyword: #ff8f40;
   --string: #aad94c;
   --function: #ffb454;
-  --type: #59c2ff;
   --tag: #39bae6;
   --constant: #d2a6ff;
   --comment: #7c8593;
-  --selection: #33415a;
-  --added-bg: #7fd96224;
-  --removed-bg: #f26d7828;
-  --added-word: #7fd96240;
-  --removed-word: #f26d784a;
-  --term-black: #1e2430;
-  --term-white: #c8c6bf;
   --scrim: #000000a8;
   --shadow: 0 12px 40px #00000080;
-  --text: 13px;
+  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #fcfcfc;
-  --panel: #f3f4f5;
+  --bg: #f3f4f5;
+  --panel: #fcfcfc;
   --raised: #e6e9ec;
   --line: #d5d9dd;
   --ink: #3f454b;
+  --strong: #22262a;
   --muted: #626a72;
-  --accent: #f2ae49;
+  --accent: #e09a2b;
   --accent-ink: #8a5a00;
   --on-accent: #2b1b00;
   --added: #3b7518;
@@ -52,17 +46,9 @@
   --keyword: #b04f00;
   --string: #566d00;
   --function: #8a5a00;
-  --type: #1f6c9e;
   --tag: #1f6f86;
   --constant: #7a4bb0;
   --comment: #6b7278;
-  --selection: #cfdcec;
-  --added-bg: #6cbf4330;
-  --removed-bg: #ff738330;
-  --added-word: #6cbf4355;
-  --removed-word: #ff738355;
-  --term-black: #3f454b;
-  --term-white: #6b7278;
   --scrim: #20242966;
   --shadow: 0 12px 40px #00000030;
 }
@@ -72,7 +58,7 @@ html, body, #app { height: 100%; margin: 0; overflow: hidden; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font: var(--text) / 1.5 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font: 13px / 1.5 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   -webkit-user-select: none;
   user-select: none;
   cursor: default;
@@ -90,30 +76,18 @@ svg.lucide { flex: none; }
 .primary, .primary:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
 .danger, .danger:hover:not(:disabled) { background: var(--danger); color: var(--on-danger); }
 .primary:hover:not(:disabled), .danger:hover:not(:disabled) { filter: brightness(1.07); }
-.icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; color: var(--muted); flex: none; }
+.icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; color: var(--muted); flex: none; }
 .icon:hover:not(:disabled) { color: var(--ink); }
-.field { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; -webkit-user-select: text; user-select: text; }
+.field { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; -webkit-user-select: text; user-select: text; }
 .field::placeholder { color: var(--muted); opacity: 1; }
 .row { display: flex; align-items: center; gap: 6px; }
 .grow { flex: 1; }
 .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted { color: var(--muted); }
-.kind { width: 16px; flex: none; text-align: right; font-size: 0.92em; color: var(--modified); }
-.kind.added, .kind.untracked { color: var(--added); }
-.kind.deleted, .kind.conflict { color: var(--removed); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--color); }
 .selectable { -webkit-user-select: text; user-select: text; cursor: text; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
 ::-webkit-scrollbar-corner { background: transparent; }
-
-.terminal-host { width: 100%; height: 100%; }
-.terminal-host .xterm { height: 100%; }
-.xterm .xterm-viewport { background: transparent !important; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .spin { animation: spin 0.9s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-}
-@media (prefers-reduced-motion: reduce) { .spin { opacity: 0.5; } }
