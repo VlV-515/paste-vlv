@@ -78,7 +78,7 @@ fn reverting_can_be_reverted() {
     let image = s.store.capture(&Content::Image(vec![7; 9]), SourceApp::default()).unwrap();
     s.back_up();
     let good = s.latest();
-    s.store.delete(&[image.clone()], None).unwrap();
+    s.store.delete(std::slice::from_ref(&image), None).unwrap();
     s.store.forget_undo().unwrap();
     let after = s.copy("after");
 

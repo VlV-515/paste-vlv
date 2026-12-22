@@ -15,10 +15,6 @@ pub struct Unused {
 }
 
 impl Store {
-    pub fn attachments(&self) -> &Path {
-        &self.attachments
-    }
-
     pub(super) fn write_attachment(&self, data: &[u8]) -> Result<String> {
         let path = self.attachments.join(format!("{}.tiff", new_id()));
         write_atomic(&path, data)?;

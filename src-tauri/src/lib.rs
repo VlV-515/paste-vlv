@@ -1,9 +1,12 @@
 #![deny(unsafe_code)]
 
+mod app;
 mod cards;
+mod commands;
 mod error;
 mod legacy;
 mod macos;
+mod media;
 mod models;
 #[cfg(test)]
 mod parity_tests;
@@ -11,71 +14,114 @@ mod settings;
 mod snapshots;
 mod store;
 mod transfer;
+mod tray;
 
-use macos::{panel, paste};
-use tauri::ActivationPolicy;
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use app::App;
+use plist::Dictionary;
+use snapshots::archive::Archives;
+use std::path::PathBuf;
+use store::Store;
+use tauri::{ActivationPolicy, Manager, RunEvent};
+use tauri_plugin_global_shortcut::ShortcutState;
+
+/// Where version 1 already kept its data and its preferences.
+const FOLDER: &str = "PasteVLv";
+const DOMAIN: &str = "dev.vlv.pastevlv";
+
+/// Folder of the data, and whether it is the user's. Development and tests never touch it.
+fn data_dir(app: &tauri::App) -> tauri::Result<(PathBuf, bool)> {
+    if let Some(dir) = std::env::var_os("PASTE_DATA_DIR") {
+        return Ok((dir.into(), false));
+    }
+    let base = app.path().data_dir()?;
+    Ok(if cfg!(debug_assertions) { (base.join(format!("{FOLDER}-dev")), false) } else { (base.join(FOLDER), true) })
+}
+
+fn setup(app: &mut tauri::App) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    app.set_activation_policy(ActivationPolicy::Accessory);
+    let (dir, is_real) = data_dir(app)?;
+    std::fs::create_dir_all(&dir)?;
+    let store = Store::open(&dir, |conn| {
+        let defaults = if is_real { legacy::defaults(DOMAIN) } else { Dictionary::new() };
+        legacy::fill(conn, &dir, &defaults)
+    })?;
+    let settings = store.settings()?;
+    app.manage(App::new(store, Archives::new(&dir)?));
+    app.manage(media::Icons::default());
+
+    let handle = app.handle();
+    app.set_menu(tray::app_menu(handle)?)?;
+    tray::build(handle, &settings)?;
+    macos::panel::build(handle)?;
+    if commands::set_shortcut(handle, None, &settings.shortcut).is_err() {
+        // Another app may own it. Preferences are the place to choose another one.
+        tray::open_window(handle, "preferences")?;
+    }
+    app::watch_clipboard(handle.clone());
+    app::keep_backups(handle.clone());
+    Ok(())
+}
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| app::show_panel(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_nspanel::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _, event| {
                     if event.state() == ShortcutState::Pressed {
-                        eprintln!("spike: shortcut");
-                        if panel::is_visible(app) { panel::hide(app) } else { panel::show(app) }
+                        app::toggle_panel(app);
                     }
                 })
                 .build(),
         )
-        .setup(|app| {
-            app.set_activation_policy(ActivationPolicy::Accessory);
-            panel::build(app.handle())?;
-            let keys = Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER;
-            app.global_shortcut().register(Shortcut::new(Some(keys), Code::Semicolon))?;
-            spike(app.handle().clone());
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![report])
-        .run(tauri::generate_context!())
+        .register_asynchronous_uri_scheme_protocol("media", media::serve)
+        .setup(setup)
+        .invoke_handler(tauri::generate_handler![
+            commands::load_history,
+            commands::paste_card,
+            commands::hide_panel,
+            commands::toggle_favorite,
+            commands::toggle_pinned,
+            commands::rename_card,
+            commands::delete_cards,
+            commands::undo_delete,
+            commands::assign_cards,
+            commands::move_card,
+            commands::clear_history,
+            commands::create_pinboard,
+            commands::update_pinboard,
+            commands::delete_pinboard,
+            commands::move_pinboard,
+            commands::load_settings,
+            commands::save_settings,
+            commands::login_status,
+            commands::set_login,
+            commands::can_paste,
+            commands::running_apps,
+            commands::app_names,
+            commands::unused_images,
+            commands::delete_unused_images,
+            commands::open_window,
+            commands::open_page,
+            commands::list_backups,
+            commands::backup_counts,
+            commands::view_backup,
+            commands::back_up_now,
+            commands::restore_rows,
+            commands::revert_to_backup,
+            commands::delete_backup,
+            commands::export_groups,
+            commands::import_groups,
+        ])
+        .build(tauri::generate_context!())
         .expect("failed to start the app");
-}
-
-#[tauri::command]
-fn report(text: String) {
-    eprintln!("spike: page {text}");
-}
-
-fn spike(app: tauri::AppHandle) {
-    use std::{thread::sleep, time::Duration};
-    std::thread::spawn(move || {
-        sleep(Duration::from_secs(4));
-        let on_main = |step: fn(&tauri::AppHandle)| {
-            let handle = app.clone();
-            let _ = app.run_on_main_thread(move || step(&handle));
-        };
-        on_main(|app| {
-            eprintln!("spike: trusted {} front {:?}", paste::is_trusted(), paste::front_app());
-            panel::show(app);
-        });
-        sleep(Duration::from_millis(900));
-        on_main(|app| {
-            let target = paste::front_app();
-            eprintln!("spike: visible {} front {target:?}", panel::is_visible(app));
-            panel::hide(app);
-            eprintln!("spike: hidden {}", !panel::is_visible(app));
-            if let (Ok(want), Some(pid)) = (std::env::var("SPIKE_PID"), target)
-                && want == pid.to_string()
-            {
-                paste::activate(pid);
-                std::thread::spawn(move || {
-                    sleep(Duration::from_millis(240));
-                    paste::send_command_v(Some(pid));
-                });
-            }
-        });
-        sleep(Duration::from_millis(1500));
-        app.exit(0);
+    app.run(|_, event| {
+        // Closing the last window leaves the app in the menu bar.
+        if let RunEvent::ExitRequested { code: None, api, .. } = event {
+            api.prevent_exit();
+        }
     });
 }

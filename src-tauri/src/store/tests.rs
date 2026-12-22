@@ -20,7 +20,7 @@ fn texts(store: &Store, place: Place) -> Vec<String> {
 }
 
 fn files(store: &Store) -> usize {
-    std::fs::read_dir(store.attachments()).unwrap().count()
+    std::fs::read_dir(&store.attachments).unwrap().count()
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn images_do_not_leave_files_behind() {
 #[test]
 fn old_unused_images_wait_for_the_user() {
     let (_dir, mut store) = store();
-    std::fs::write(store.attachments().join("OLD.tiff"), [0; 10]).unwrap();
+    std::fs::write(store.attachments.join("OLD.tiff"), [0; 10]).unwrap();
     store.capture(&Content::Image(vec![1]), SourceApp::default()).unwrap();
     store.forget_undo().unwrap();
     assert_eq!(store.unused_files().unwrap(), Unused { count: 1, bytes: 10 });

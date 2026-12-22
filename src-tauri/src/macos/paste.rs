@@ -1,8 +1,10 @@
 //! Sends Cmd-V to the app the user came from.
 
 use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication, NSWorkspace};
-use objc2_application_services::AXIsProcessTrusted;
+use objc2_application_services::{AXIsProcessTrusted, AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt};
+use objc2_core_foundation::CFDictionary;
 use objc2_core_graphics::{CGEvent, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation};
+use objc2_foundation::{NSDictionary, NSNumber, NSString};
 
 /// `kVK_ANSI_V`
 const KEY_V: u16 = 9;
@@ -16,6 +18,15 @@ pub fn front_app() -> Option<i32> {
 
 pub fn is_trusted() -> bool {
     unsafe { AXIsProcessTrusted() }
+}
+
+/// Shows the system prompt that leads to the Accessibility settings.
+pub fn ask_for_trust() {
+    let key = NSString::from_str(&unsafe { kAXTrustedCheckOptionPrompt }.to_string());
+    let options = NSDictionary::from_slices(&[&*key], &[&*NSNumber::new_bool(true)]);
+    // `NSDictionary` and `CFDictionary` are the same object.
+    let options = unsafe { &*objc2::rc::Retained::as_ptr(&options).cast::<CFDictionary>() };
+    unsafe { AXIsProcessTrustedWithOptions(Some(options)) };
 }
 
 pub fn activate(pid: i32) {

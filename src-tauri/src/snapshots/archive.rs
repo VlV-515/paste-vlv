@@ -146,7 +146,11 @@ impl Archives {
 
     // Images
 
+    /// Keys come from the interface too, so one that could leave the folder is refused.
     pub fn blob(&self, key: &str) -> Option<PathBuf> {
+        if !key.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+            return None;
+        }
         let tiff = self.blobs.join(format!("{key}.tiff"));
         if tiff.exists() {
             return Some(tiff);
