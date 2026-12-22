@@ -65,8 +65,8 @@
   .time { width: 92px; text-align: right; font-size: 12px; color: var(--muted); }
   .changes { flex-basis: 100%; padding-left: 83px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 
-  .tile { position: relative; display: flex; flex-direction: column; gap: 6px; width: 272px; content-visibility: auto; contain-intrinsic-size: auto 250px; padding: 2px; margin: -2px; }
-  .tile :global(.card) { height: 246px; }
+  .tile { position: relative; display: flex; flex-direction: column; gap: 6px; width: 272px; padding: 2px; margin: -2px; }
+  .tile :global(.card) { height: 246px; flex: none; content-visibility: auto; contain-intrinsic-height: 246px; }
   .tile :global(.card footer) { padding-right: 34px; }
   .tile input { position: absolute; z-index: 1; right: 14px; bottom: 14px; }
   .tile:has(.changes) input { bottom: auto; top: 230px; }

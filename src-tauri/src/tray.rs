@@ -86,8 +86,8 @@ pub fn open_window(app: &AppHandle, label: &str) -> Result<()> {
         let (label, title, size, min) = match (label, spanish) {
             ("backups", true) => ("backups", "Historial de respaldos", (1080.0, 700.0), (820.0, 520.0)),
             ("backups", false) => ("backups", "Backup History", (1080.0, 700.0), (820.0, 520.0)),
-            (_, true) => ("preferences", "Preferencias", (760.0, 600.0), (680.0, 480.0)),
-            (_, false) => ("preferences", "Preferences", (760.0, 600.0), (680.0, 480.0)),
+            (_, true) => ("preferences", "Preferencias", (760.0, 640.0), (680.0, 480.0)),
+            (_, false) => ("preferences", "Preferences", (760.0, 640.0), (680.0, 480.0)),
         };
         WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
             .title(title)
