@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-1.9.0}"
+VERSION="$(node -p "require('$ROOT_DIR/package.json').version")"
 TAG="v$VERSION"
 DEFAULT_SOURCEFORGE_USERNAME="vlv"
 DEFAULT_SOURCEFORGE_PROJECT="paste-vlv"
@@ -21,7 +21,7 @@ LOCAL_DIR="$ROOT_DIR/dist/sourceforge/$TAG"
 REMOTE_DIR="/home/frs/project/$SOURCEFORGE_PROJECT/$TAG"
 REMOTE="$SOURCEFORGE_USERNAME@frs.sourceforge.net"
 
-"$ROOT_DIR/scripts/prepare-sourceforge-release.sh" "$VERSION"
+"$ROOT_DIR/scripts/prepare-sourceforge-release.sh"
 
 ssh "$REMOTE" "mkdir -p '$REMOTE_DIR'"
 rsync -avP -e ssh "$LOCAL_DIR/" "$REMOTE:$REMOTE_DIR/"

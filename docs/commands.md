@@ -1,144 +1,61 @@
 # Commands
 
-Command reference for humans and AI agents working in `paste-vlv`.
+Run them from the repository root.
 
-## Build And Validation
+## Set up
 
-### `swift build`
-
-Builds the app in debug mode through Swift Package Manager. Use it to confirm
-the project still compiles after source changes.
-
-Output binary:
-
-```text
-.build/debug/Paste-vlv
-```
-
-## Run During Development
-
-### `swift run Paste-vlv`
-
-Builds the executable if needed and launches the app directly from SwiftPM. Use
-it for active development when you want to run the latest local code quickly.
-
-Good fit:
-
-- Iterating on behavior or UI.
-- Quick manual checks without packaging.
-
-Tradeoff:
-
-- macOS privacy prompts and Accessibility behavior are usually more reliable on
-  the packaged `.app`.
-
-## Package A Real App Bundle
-
-### `./scripts/package-app.sh`
-
-Creates a local macOS app bundle at `dist/Paste vlv.app`.
-
-What the script does:
-
-- Runs `swift build -c release`.
-- Recreates `dist/Paste vlv.app`.
-- Copies the release binary and icon into the bundle.
-- Writes `Info.plist`.
-- Applies ad-hoc signing with `codesign`.
-
-Use it when:
-
-- You want the real `.app` bundle instead of the SwiftPM process.
-- You need stable macOS Accessibility permissions tied to the packaged app.
-- You changed launch behavior, packaging, bundle metadata, or `Info.plist`-like
-  behavior.
-
-By default, this creates an ad-hoc signed local build. For a Developer ID build,
-set `CODESIGN_IDENTITY`:
+Requires the Xcode Command Line Tools, Node.js 22 or later and Rust stable.
 
 ```sh
-CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./scripts/package-app.sh
+npm install
 ```
 
-### `./scripts/package-release.sh 1.9.0`
+If `cargo` is not found right after installing Rust, open a new terminal or run
+`source "$HOME/.cargo/env"`.
 
-Creates the GitHub Release upload assets:
+## Run
 
-- `dist/Paste-vlv-1.9.0-macos-unsigned.zip`
-- `dist/Paste-vlv-1.9.0-macos-unsigned.zip.sha256`
+| Command | What it does |
+| --- | --- |
+| `npm run app` | Opens the real app with its own data and identifier. Reloads the interface and rebuilds Rust on save. |
+| `npm run dev` | Serves only the interface at `http://127.0.0.1:1430`, with fictional data. |
 
-Use this for the current public release while the app is not Developer ID signed
-and notarized.
+The browser version accepts `?window=preferences`, `?window=backups`, `?lang=es`,
+`?theme=light` and `?count=1000`. With `count=0` it is empty.
 
-## Open The Packaged App
-
-### `open "dist/Paste vlv.app"`
-
-Launches the packaged app bundle from Finder services.
-
-Use it when:
-
-- You already generated `dist/Paste vlv.app`.
-- You want to test the packaged app experience.
-
-For agents:
-
-- Do not run this automatically unless the user explicitly asked to open the
-  app, because it launches a GUI process.
-
-## Typical Flows
-
-### Validate source changes
+To choose where the data goes:
 
 ```sh
-swift build
+PASTE_DATA_DIR="$(mktemp -d)" npm run app
 ```
 
-### Run latest code quickly
+Every running copy captures the clipboard, so quit the installed app first.
+
+## Check
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Types and Svelte warnings |
+| `npm test` | Selection, card content, shortcuts and matching English and Spanish texts |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Data, import, backups and parity with version 1 |
+| `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings` | Rust lints |
+
+## Package
+
+| Command | Result |
+| --- | --- |
+| `./scripts/package-app.sh` | `dist/Paste vlv.app` |
+| `./scripts/package-release.sh` | The app, a ZIP and its checksum in `dist/` |
+| `./scripts/prepare-sourceforge-release.sh` | `dist/sourceforge/vX.Y.Z/`. Uploads nothing. |
+| `./scripts/publish-sourceforge.sh` | Uploads that folder to SourceForge |
+
+The version comes from `package.json`. Set `CODESIGN_IDENTITY` to sign with a
+Developer ID.
+
+## Icon
+
+Edit `src-tauri/icons/icon.svg` or `tray.svg`, then run:
 
 ```sh
-swift run Paste-vlv
+./scripts/generate-icons.sh
 ```
-
-### Build a real app bundle, then launch it
-
-```sh
-./scripts/package-app.sh
-open "dist/Paste vlv.app"
-```
-
-### Build GitHub Release assets
-
-```sh
-./scripts/package-release.sh 1.9.0
-```
-
-### Prepare SourceForge mirror files
-
-```sh
-./scripts/prepare-sourceforge-release.sh 1.9.0
-```
-
-### Upload SourceForge mirror files
-
-```sh
-./scripts/publish-sourceforge.sh
-```
-
-## Notes
-
-- `Paste-vlv` is the executable name for SwiftPM. `Paste vlv.app` is the
-  packaged app name. `PasteVLv` is the Swift target name in source code.
-- For direct paste into other apps, macOS needs Accessibility permission for
-  the packaged app.
-- Group backup and restore are UI actions, not CLI commands:
-  `Export groups...` / `Import groups...` live in the menu bar menu, panel
-  menu, and Preferences > General. Their labels switch to Spanish when the
-  interface language is **🇲🇽 Español**.
-- Interface language is a UI preference, not a CLI command. Open
-  Preferences > General > Language and select **🇺🇸 English** (default) or
-  **🇲🇽 Español**. The choice persists locally.
-- Those JSON backups include only grouped texts. General history, images,
-  files, and links stay out on purpose.
-- See `docs/release.md` for GitHub Release steps and the Developer ID path.
-- See `docs/sourceforge.md` for SourceForge mirror steps.

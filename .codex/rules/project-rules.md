@@ -1,10 +1,12 @@
-# Project Rules
+# Project rules
 
-- Keep PasteVLv personal and standalone; do not add company, ERP, or workplace
-  references.
-- Preserve the Mac-only scope unless the user explicitly changes it.
-- Prefer native macOS APIs over cross-platform abstractions.
-- Keep generated artifacts out of version control.
-- Update `README.md`, `docs/ARCHITECTURE.md`, and these `.codex` docs when a
-  change alters run commands, architecture, permissions, or user-facing behavior.
-- Treat clipboard data as sensitive. Do not add logging of copied content.
+- Keep it personal, standalone and only for macOS.
+- Never log, send or show copied content outside the app.
+- Rust owns data and rules. The interface only draws and calls `lib/api.ts`.
+- `unsafe` only in `src-tauri/src/macos/`.
+- Pages ask for images by id, never by path.
+- Every text goes in `lib/i18n.svelte.ts`, in both languages. Group names are
+  content: do not translate them.
+- Confirm what cannot be undone. Offer undo for the rest.
+- Changes to the data need a test, and must open the data of earlier versions.
+- Keep reading the backup and group files that earlier versions wrote.

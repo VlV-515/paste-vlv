@@ -1,23 +1,9 @@
-# Codex Init
+# Agent docs
 
-This directory contains repo-native guidance for Codex and other AI agents.
+- `project-brief.md`: product intent and limits.
+- `rules/`: lasting rules for code, data and Git.
+- `skills/paste-vlv-development/`: how to make a change.
+- `agents/`: roles for building, reviewing and documenting.
 
-## Files
-
-- `project-brief.md`: product intent, non-goals, and current implementation.
-- `rules/`: durable project rules that should be read before edits.
-- `skills/`: reusable playbooks for repeated work.
-- `agents/`: role prompts for focused implementation or review passes.
-- `../docs/commands.md`: shared command reference for humans and agents.
-
-## Recommended Load Order
-
-1. `AGENTS.md`
-2. `.codex/project-brief.md`
-3. `.codex/rules/project-rules.md`
-4. `.codex/rules/macos-native.md`
-5. `.codex/rules/git-and-validation.md`
-6. `.codex/skills/paste-vlv-development/SKILL.md` when changing the app
-
-Keep these docs concise and update them when workflow, architecture, or commands
-change.
+Start with `AGENTS.md`. Update these files in the same commit as the change that
+makes them wrong.

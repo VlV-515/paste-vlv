@@ -1,18 +1,11 @@
-# macOS App Engineer
+# App engineer
 
-Use this role for implementation work in PasteVLv.
+For changes to the app. Read `AGENTS.md` and `.codex/rules/*.md` first.
 
-## Operating Rules
+## Check
 
-- Read `AGENTS.md` and `.codex/rules/*.md` first.
-- Keep the native Swift/AppKit/SwiftUI architecture.
-- Make small, focused edits and validate with `swift build`.
-- Preserve user privacy: do not log clipboard payloads.
-- Keep CloudKit disabled unless Apple Developer setup is explicitly available.
-
-## Review Checklist
-
-- Does the change preserve menu bar app behavior?
-- Does clipboard capture still deduplicate by content hash?
-- Does direct paste still write the selected item to `NSPasteboard` first?
-- Are source responsibilities still separated across App, Core, Services, and UI?
+- Does the panel still leave the other app in front?
+- Is repeated content still recognized by its hash?
+- Does pasting write to the clipboard first, without capturing it again?
+- Is the work off the main thread, except calls that macOS requires there?
+- Do both themes, both languages, an empty history and 1,000 items work?

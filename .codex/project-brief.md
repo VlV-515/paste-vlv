@@ -1,45 +1,20 @@
-# Paste vlv Project Brief
+# Project brief
 
-PasteVLv is a private native macOS clipboard manager. It should feel like a
-focused Mac utility: fast, resident, keyboard-friendly, and respectful of
-privacy-sensitive clipboard data.
+Paste vlv is a private clipboard manager for macOS. It should feel like a focused
+Mac utility: instant, driven by the keyboard, and careful with sensitive data.
 
 ## Goals
 
-- Capture clipboard history for text, links, images, and files.
-- Open from a configurable global shortcut, default `Shift-Cmd-Ñ`.
-- Provide pinboards/groups for saved copied content.
-- Support search, quick paste, plain-text paste, pause/resume capture, and
-  per-app privacy exclusions.
-- Keep persistence local now while preserving a clear path to iCloud sync.
+- Capture text, links, images and files.
+- Open over any app with a global shortcut, `⇧⌘Ñ` by default, without taking focus
+  from it, and paste there.
+- Groups, favorites, pinned items, search, plain-text paste and undo.
+- Automatic local backups that show what changed and restore any part.
+- A distinctive design, dark and light, in English and Spanish.
+- Low CPU and memory. Compare with `docs/performance.md` after large changes.
 
-## Non-Goals
+## Not goals
 
-- No iOS/iPadOS app.
-- No App Store publication unless explicitly requested later.
-- No Electron/Tauri/web replacement.
-- No shared/team collaboration features.
-- No CloudKit activation without Apple Developer configuration.
-
-## Current Implementation
-
-- SwiftPM macOS executable named `Paste-vlv`; packaged app named `Paste vlv.app`.
-- AppKit menu bar app with an accessory activation policy.
-- SwiftUI floating panel positioned near the bottom of the main screen.
-- Core Data model is created programmatically for SwiftPM compatibility.
-- `NSPersistentCloudKitContainer` is used in local mode; CloudKit options are
-  intentionally disabled.
-- Import/export of groups uses versioned JSON backups with grouped texts only.
-- Automatic local snapshots (default every 3 h, kept 15 days) cover the full
-  state and power the Backup History window for diff, selective restore, and
-  full revert.
-- Pinboard chips can be reordered by drag and drop. Paste-inspired cards use
-  dark surfaces, source-app identity, single/multi-file presentation, and rich
-  URL previews. Drag a selection rectangle across cards for batch actions.
-- Recent card deletions can be restored with `Cmd-Z`, preserving card data and
-  pinboard membership.
-- Removing grouped content from history hides only its history appearance;
-  permanent deletion happens from its group after confirmation.
-- `scripts/package-app.sh` creates a local unsigned `.app` bundle in `dist/`.
-- Interface language defaults to English and can be changed to Spanish in
-  Preferences; the choice stays local to the app.
+- Other systems, phones or the App Store.
+- Accounts, telemetry, sharing or link previews from the internet.
+- iCloud sync, until there is a developer account and a design for it.

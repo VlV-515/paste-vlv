@@ -1,12 +1,6 @@
-# Git And Validation Rules
+# Git and validation
 
-- Create local commits for coherent milestones when implementing user-requested
-  work.
-- Do not push unless the user explicitly asks.
-- Run `swift build` before committing source changes.
-- Run `./scripts/package-app.sh` when packaging, app launch, or Info.plist
-  behavior changes.
-- If a command fails only because SwiftPM cannot write user-level caches under
-  sandbox restrictions, rerun with approval instead of changing project code.
-- Keep commit messages short and focused, using conventional-style prefixes when
-  useful: `feat:`, `fix:`, `docs:`, `chore:`.
+- Run the checks in `AGENTS.md` before each commit.
+- Commit locally in focused steps, with `feat:`, `fix:`, `docs:` or `chore:`.
+- Do not push, tag or publish unless the user asks.
+- Never commit generated files or real clipboard data.

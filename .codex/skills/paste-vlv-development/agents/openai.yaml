@@ -1,4 +1,4 @@
 interface:
-  display_name: "PasteVLv Development"
-  short_description: "Build and maintain the native macOS PasteVLv clipboard manager."
-  default_prompt: "Use this skill when changing PasteVLv. Read the project rules, preserve the native Swift/AppKit/SwiftUI architecture, and validate with SwiftPM."
+  display_name: "Paste vlv Development"
+  short_description: "Build and maintain the Paste vlv clipboard manager for macOS."
+  default_prompt: "Use this skill when changing Paste vlv. Read the project rules, keep data and macOS code in Rust, and run the checks in AGENTS.md."
