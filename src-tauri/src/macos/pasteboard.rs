@@ -4,9 +4,7 @@ use crate::models::{Content, Item, Kind};
 use objc2::ClassType;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_app_kit::{
-    NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardTypeTIFF, NSPasteboardWriting,
-};
+use objc2_app_kit::{NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardTypeTIFF, NSPasteboardWriting};
 use objc2_foundation::{NSArray, NSData, NSString, NSURL};
 
 /// Marks that password managers and other apps put on what must not be saved.

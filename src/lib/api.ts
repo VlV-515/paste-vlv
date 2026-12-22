@@ -2,7 +2,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { AppError, History, Settings } from './types';
+import type { AppError, AppName, Backup, BackupView, Counts, History, LoginItem, Mode, Settings, Unused } from './types';
 
 export type WindowName = 'panel' | 'preferences' | 'backups';
 
@@ -37,6 +37,27 @@ export interface Api {
   openWindow(name: 'preferences' | 'backups'): Promise<void>;
   quit(): Promise<void>;
 
+  loginStatus(): Promise<LoginItem>;
+  /** Returns how it was left. */
+  setLogin(on: boolean): Promise<LoginItem>;
+  /** Whether macOS lets the app paste into others. `ask` shows the system prompt. */
+  canPaste(ask: boolean): Promise<boolean>;
+  runningApps(): Promise<AppName[]>;
+  appNames(ids: string[]): Promise<string[]>;
+  clearHistory(): Promise<void>;
+  unusedImages(): Promise<Unused>;
+  deleteUnusedImages(): Promise<void>;
+  openPage(page: 'author' | 'project' | 'license'): Promise<void>;
+
+  listBackups(): Promise<Backup[]>;
+  backupCounts(): Promise<Record<string, Counts>>;
+  viewBackup(id: string, mode: Mode, search: string): Promise<BackupView>;
+  backUpNow(): Promise<void>;
+  restoreRows(id: string, mode: Mode, rows: string[]): Promise<void>;
+  revertToBackup(id: string): Promise<void>;
+  deleteBackup(id: string): Promise<void>;
+  onBackupsChanged(run: () => void): Promise<unknown>;
+
   onChanged(run: () => void): Promise<unknown>;
   onPanelShown(run: () => void): Promise<unknown>;
 }
@@ -67,6 +88,25 @@ const native = (): Api => ({
   importGroups: () => invoke('import_groups'),
   openWindow: (name) => invoke('open_window', { name }),
   quit: () => invoke('quit'),
+
+  loginStatus: () => invoke('login_status'),
+  setLogin: (on) => invoke('set_login', { on }),
+  canPaste: (ask) => invoke('can_paste', { ask }),
+  runningApps: () => invoke('running_apps'),
+  appNames: (ids) => invoke('app_names', { ids }),
+  clearHistory: () => invoke('clear_history'),
+  unusedImages: () => invoke('unused_images'),
+  deleteUnusedImages: () => invoke('delete_unused_images'),
+  openPage: (page) => invoke('open_page', { page }),
+
+  listBackups: () => invoke('list_backups'),
+  backupCounts: () => invoke('backup_counts'),
+  viewBackup: (id, mode, search) => invoke('view_backup', { id, mode, search }),
+  backUpNow: () => invoke('back_up_now'),
+  restoreRows: (id, mode, rows) => invoke('restore_rows', { id, mode, rows }),
+  revertToBackup: (id) => invoke('revert_to_backup', { id }),
+  deleteBackup: (id) => invoke('delete_backup', { id }),
+  onBackupsChanged: (run) => listen('backups-changed', run),
 
   onChanged: (run) => listen('changed', run),
   onPanelShown: (run) => listen('panel-shown', run),

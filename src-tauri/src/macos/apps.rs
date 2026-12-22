@@ -40,9 +40,7 @@ pub fn running() -> Vec<AppName> {
         .runningApplications()
         .iter()
         .filter(|app| app.activationPolicy() == NSApplicationActivationPolicy::Regular)
-        .filter_map(|app| {
-            Some(AppName { name: app.localizedName()?.to_string(), id: app.bundleIdentifier()?.to_string() })
-        })
+        .filter_map(|app| Some(AppName { name: app.localizedName()?.to_string(), id: app.bundleIdentifier()?.to_string() }))
         .collect();
     apps.sort_by_key(|app| app.name.to_lowercase());
     apps.dedup();

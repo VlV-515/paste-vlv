@@ -3,7 +3,7 @@
  * Address options: `?lang=es`, `?theme=light`, `?count=1000`, `?count=0`.
  */
 import type { Api, WindowName } from './api';
-import type { Card, Kind, Pinboard, Settings } from './types';
+import type { Backup, Card, Kind, LoginItem, Pinboard, Row, Settings } from './types';
 
 const options = new URLSearchParams(location.search);
 const now = Date.now() / 1000;
@@ -121,12 +121,24 @@ let settings: Settings = {
   menuBarIcon: true,
   paused: false,
   retention: 'oneMonth',
-  excludedApps: [],
+  excludedApps: ['terminal'],
   backups: true,
   backupHours: 3,
   backupDays: 15,
   lastBackupCheck: now - 2 * HOUR,
 };
+
+let login: LoginItem = 'off';
+let trusted = false;
+let unused = { count: 172, bytes: 363_000_000 };
+let backups: Backup[] = count
+  ? [2, 5, 8, 26, 31, 53, 74].map((hours, i) => ({ id: `backup-${i}`, createdAt: now - hours * HOUR, reason: i === 1 ? 'manual' : i === 4 ? 'preRevert' : 'automatic' }))
+  : [];
+const backupListeners = new Set<() => void>();
+async function changeBackups(next: Backup[]) {
+  backups = next;
+  backupListeners.forEach((listener) => listener());
+}
 
 const changed = new Set<() => void>();
 const change = async (run: () => void) => {
@@ -204,6 +216,49 @@ export const demo: Api = {
   importGroups: async () => console.info('import'),
   openWindow: async (name) => console.info('open', name),
   quit: async () => console.info('quit'),
+
+  loginStatus: async () => login,
+  setLogin: async (on) => (login = on ? 'on' : 'off'),
+  canPaste: async (ask) => (trusted ||= ask),
+  runningApps: async () => Object.entries(NAMES).map(([id, name]) => ({ id, name })),
+  appNames: async (ids) => ids.map((id) => NAMES[id] ?? id),
+  clearHistory: () => demo.remove(items.map((item) => item.id), null),
+  unusedImages: async () => unused,
+  deleteUnusedImages: async () => void (unused = { count: 0, bytes: 0 }),
+  openPage: async (page) => console.info('page', page),
+
+  listBackups: async () => backups,
+  backupCounts: async () =>
+    Object.fromEntries(backups.map(({ id }, i) => [id, i === 0 ? { added: 3, removed: 1, modified: 4 } : i === 2 ? { added: 0, removed: 0, modified: 0 } : { added: 14 - i * 2, removed: i, modified: i % 3 }])),
+  async viewBackup(id, mode, search) {
+    const at = backups.findIndex((backup) => backup.id === id);
+    const text = search.trim().toLowerCase();
+    const row = (section: string, card: Card, changes: Row['changes'] = []): Row => ({ id: `${section}-${card.id}`, card, changes });
+    const match = (rows: Row[]) => rows.filter(({ card }) => `${card.title} ${card.text}`.toLowerCase().includes(text));
+    if (at === 2) return { first: false, empty: true, added: [], removed: [], modified: [], pinboards: [], known: boards };
+    const [a, b, c, d, e, f, , h] = samples;
+    return {
+      first: at === backups.length - 1 && mode === 'previous',
+      empty: false,
+      added: match([row('added', a), row('added', c), row('added', f)]),
+      removed: match([row('removed', e)]),
+      modified: match([
+        row('modified', d, [{ field: 'title', from: null, to: d.title }, { field: 'group', from: null, to: brand.name }]),
+        row('modified', h, [{ field: 'pinned', from: '0', to: '1' }, { field: 'order', from: null, to: null }]),
+        row('modified', b, [{ field: 'favorite', from: '1', to: '0' }]),
+      ]),
+      pinboards: [
+        { old: null, new: brand },
+        { old: { ...trip, name: 'Coast', colorHex: '#FACC15' }, new: trip },
+      ].filter((change) => change.new.name.toLowerCase().includes(text)),
+      known: boards,
+    };
+  },
+  backUpNow: () => changeBackups([{ id: `backup-${++counter}`, createdAt: Date.now() / 1000, reason: 'manual' }, ...backups]),
+  restoreRows: async (_, __, rows) => console.info('restore', rows),
+  revertToBackup: () => changeBackups([{ id: `backup-${++counter}`, createdAt: Date.now() / 1000, reason: 'preRevert' }, ...backups]),
+  deleteBackup: (id) => changeBackups(backups.filter((backup) => backup.id !== id)),
+  onBackupsChanged: async (run) => backupListeners.add(run),
 
   onChanged: async (run) => changed.add(run),
   onPanelShown: async (run) => addEventListener('demo-shown', run),

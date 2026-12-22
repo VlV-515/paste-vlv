@@ -33,8 +33,7 @@ pub fn activate(pid: i32) {
     if let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
         #[allow(deprecated)]
         app.activateWithOptions(
-            NSApplicationActivationOptions::ActivateAllWindows
-                | NSApplicationActivationOptions::ActivateIgnoringOtherApps,
+            NSApplicationActivationOptions::ActivateAllWindows | NSApplicationActivationOptions::ActivateIgnoringOtherApps,
         );
     }
 }

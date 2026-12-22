@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="0" y1="105" x2="0" y2="919">
+      <stop offset="0" stop-color="#232b3b"/>
+      <stop offset="1" stop-color="#0b0e14"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a6680"/>
+      <stop offset="1" stop-color="#1a2130"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd37a"/>
+      <stop offset="1" stop-color="#e0a234"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8d95"/>
+      <stop offset="1" stop-color="#e65a67"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9be87f"/>
+      <stop offset="1" stop-color="#69c44c"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#94ccff"/>
+      <stop offset="1" stop-color="#55a3f0"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS icon grid: an 824 px tile inside 1024 px -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#edge)"/>
+  <rect x="105" y="105" width="814" height="814" rx="181" fill="url(#base)"/>
+  <!-- the copies, newest in front -->
+  <rect x="388" y="212" width="248" height="200" rx="56" fill="url(#blue)" stroke="url(#base)" stroke-width="26"/>
+  <rect x="340" y="272" width="344" height="200" rx="60" fill="url(#green)" stroke="url(#base)" stroke-width="26"/>
+  <rect x="292" y="336" width="440" height="300" rx="66" fill="url(#red)" stroke="url(#base)" stroke-width="26"/>
+  <rect x="236" y="408" width="552" height="396" rx="84" fill="url(#gold)" stroke="url(#base)" stroke-width="26"/>
+  <path d="M330 520h270M330 610h364M330 700h180" fill="none" stroke="#1a1200" stroke-opacity=".8" stroke-width="42" stroke-linecap="round"/>
+</svg>

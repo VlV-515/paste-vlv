@@ -66,9 +66,8 @@ pub fn diff(base: &State, target: &State) -> Diff {
     let before: HashMap<_, _> = base.pinboards.iter().map(|board| (&board.id, board)).collect();
     for board in &target.pinboards {
         let old = before.get(&board.id).copied();
-        let same = old.is_some_and(|old| {
-            old.name == board.name && old.color_hex == board.color_hex && old.sort_order == board.sort_order
-        });
+        let same = old
+            .is_some_and(|old| old.name == board.name && old.color_hex == board.color_hex && old.sort_order == board.sort_order);
         if !same {
             result.pinboards.push(PinboardChange { old: old.cloned(), new: Some(board.clone()) });
         }

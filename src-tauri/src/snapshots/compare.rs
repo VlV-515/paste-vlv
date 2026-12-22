@@ -143,11 +143,8 @@ pub fn counts(archives: &Archives) -> HashMap<String, Counts> {
     for Summary { id, .. } in archives.list().iter().rev() {
         let Ok(state) = archives.find(id).and_then(|summary| archives.load(&summary)) else { continue };
         let diff = diff(&previous, &state);
-        let counts = Counts {
-            added: diff.added.len(),
-            removed: diff.removed.len(),
-            modified: diff.modified.len() + diff.pinboards.len(),
-        };
+        let counts =
+            Counts { added: diff.added.len(), removed: diff.removed.len(), modified: diff.modified.len() + diff.pinboards.len() };
         result.insert(id.clone(), counts);
         previous = state;
     }

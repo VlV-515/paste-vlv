@@ -201,7 +201,10 @@ impl Archives {
 
 fn files(folder: &Path) -> Vec<PathBuf> {
     let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    entries.map(|entry| entry.path()).filter(|path| !path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))).collect()
+    entries
+        .map(|entry| entry.path())
+        .filter(|path| !path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')))
+        .collect()
 }
 
 fn read(path: &Path) -> Result<Archive> {

@@ -25,10 +25,8 @@ impl Store {
 
     pub fn update_pinboard(&self, id: &str, name: &str, color_hex: &str) -> Result<()> {
         if !name.trim().is_empty() {
-            self.conn.execute(
-                "UPDATE pinboards SET name = ?2, color_hex = ?3 WHERE id = ?1",
-                params![id, name.trim(), color_hex],
-            )?;
+            self.conn
+                .execute("UPDATE pinboards SET name = ?2, color_hex = ?3 WHERE id = ?1", params![id, name.trim(), color_hex])?;
         }
         Ok(())
     }

@@ -1,7 +1,7 @@
 //! What the running app keeps, and the actions that involve more than one module.
 
 use crate::error::Result;
-use crate::macos::{apps, panel, paste, pasteboard};
+use crate::macos::{apps, images, panel, paste, pasteboard};
 use crate::models::{Content, SourceApp, now};
 use crate::settings::Settings;
 use crate::snapshots::archive::{Archives, Reason};
@@ -56,10 +56,7 @@ impl App {
 }
 
 /// Runs on the main thread and waits for the answer. Do not call it while holding the store.
-pub fn on_main<T: Send + 'static>(
-    app: &AppHandle,
-    work: impl FnOnce(&AppHandle) -> T + Send + 'static,
-) -> Option<T> {
+pub fn on_main<T: Send + 'static>(app: &AppHandle, work: impl FnOnce(&AppHandle) -> T + Send + 'static) -> Option<T> {
     let (send, receive) = mpsc::channel();
     let handle = app.clone();
     app.run_on_main_thread(move || drop(send.send(work(&handle)))).ok()?;
@@ -129,6 +126,10 @@ pub fn watch_clipboard(app: AppHandle) {
             std::thread::sleep(CLIPBOARD_EVERY);
             let Some((content, source)) = on_main(&app, read_new).flatten() else { continue };
             let saved = app.state::<App>().store().capture(&content, source);
+            if matches!(content, Content::Image(_)) {
+                drop(content);
+                images::free_unused_memory();
+            }
             match saved {
                 Ok(_) => changed(&app),
                 // Never logged with its content.

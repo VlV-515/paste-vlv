@@ -23,8 +23,7 @@ impl Store {
 
     /// Deletes the images of items that are gone and cannot be undone.
     pub(super) fn purge_files(&self) -> Result<()> {
-        let undoable: HashSet<&str> =
-            self.undo.iter().flatten().filter_map(|item| item.attachment_path.as_deref()).collect();
+        let undoable: HashSet<&str> = self.undo.iter().flatten().filter_map(|item| item.attachment_path.as_deref()).collect();
         let used = self.used_files()?;
         let pending: Vec<String> = {
             let mut query = self.conn.prepare_cached("SELECT path FROM pending_files")?;

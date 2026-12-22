@@ -49,6 +49,49 @@ export interface Settings {
   lastBackupCheck: number | null;
 }
 
+export type LoginItem = 'off' | 'on' | 'approval';
+export interface AppName {
+  id: string;
+  name: string;
+}
+export interface Unused {
+  count: number;
+  bytes: number;
+}
+
+export interface Backup {
+  id: string;
+  createdAt: number;
+  reason: 'automatic' | 'manual' | 'preRevert';
+}
+export interface Counts {
+  added: number;
+  removed: number;
+  modified: number;
+}
+/** What a backup is compared with. */
+export type Mode = 'previous' | 'current';
+export type Field = 'title' | 'content' | 'group' | 'favorite' | 'pinned' | 'order' | 'history';
+export interface Row {
+  /** `added-ID`, `removed-ID` or `modified-ID`. */
+  id: string;
+  card: Card;
+  /** Yes or no goes as `1` or `0`. */
+  changes: { field: Field; from: string | null; to: string | null }[];
+}
+export interface BackupView {
+  /** There is no earlier backup, so everything counts as added. */
+  first: boolean;
+  /** Nothing changed, no matter the search. */
+  empty: boolean;
+  added: Row[];
+  removed: Row[];
+  modified: Row[];
+  /** `old` is missing in added groups and `new` in deleted ones. */
+  pinboards: { old: Pinboard | null; new: Pinboard | null }[];
+  known: Pinboard[];
+}
+
 export interface AppError {
   code: string;
   detail: string;

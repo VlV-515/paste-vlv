@@ -9,8 +9,9 @@
 
   interface Props {
     card: Card;
-    index: number;
-    count: number;
+    /** Place on the strip. Without it, the card goes where its parent puts it. */
+    index?: number;
+    count?: number;
     /** Group to show in the footer. */
     board?: Pinboard;
     selected?: boolean;
@@ -47,14 +48,14 @@
 </script>
 
 <div
-  class={['card', { selected, focused, moving }]}
+  class={['card', { placed: index !== undefined, selected, focused, moving }]}
   id="card-{card.id}"
   role="option"
   tabindex="-1"
   aria-selected={selected}
-  aria-posinset={index + 1}
+  aria-posinset={index === undefined ? undefined : index + 1}
   aria-setsize={count}
-  style:left="{left(index)}px"
+  style:left={index === undefined ? undefined : `${left(index)}px`}
   style:width="{CARD}px"
   {...events}
 >
@@ -80,12 +81,13 @@
     <span class="grow"></span>
     {#if card.pinned}<span class="mark" title={t('isPinned')}><Pin size={13} /></span>{/if}
     {#if card.favorite}<span class="mark" title={t('isFavorite')}><Star size={13} fill="currentColor" /></span>{/if}
-    {#if index < 9}<kbd>⌘{index + 1}</kbd>{/if}
+    {#if index !== undefined && index < 9}<kbd>⌘{index + 1}</kbd>{/if}
   </footer>
 </div>
 
 <style>
-  .card { position: absolute; top: 16px; bottom: 20px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; outline: none; }
+  .placed { position: absolute; top: 16px; bottom: 20px; }
+  .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; outline: none; }
   .card:hover { border-color: color-mix(in srgb, var(--muted) 55%, var(--line)); }
   .selected, .selected:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .focused { box-shadow: 0 0 0 1px var(--accent), 0 6px 22px color-mix(in srgb, var(--accent) 16%, transparent); }

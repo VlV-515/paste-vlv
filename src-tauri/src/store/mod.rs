@@ -50,8 +50,7 @@ impl Store {
     // Settings
 
     pub fn settings(&self) -> Result<Settings> {
-        let json: Option<String> =
-            self.conn.query_row("SELECT json FROM settings", [], |row| row.get(0)).optional()?;
+        let json: Option<String> = self.conn.query_row("SELECT json FROM settings", [], |row| row.get(0)).optional()?;
         Ok(json.and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default())
     }
 
@@ -90,10 +89,8 @@ impl Store {
     pub fn capture(&mut self, content: &Content, source: SourceApp) -> Result<String> {
         let hash = content.hash();
         let time = now();
-        let existing: Option<String> = self
-            .conn
-            .query_row("SELECT id FROM items WHERE content_hash = ?1", [&hash], |row| row.get(0))
-            .optional()?;
+        let existing: Option<String> =
+            self.conn.query_row("SELECT id FROM items WHERE content_hash = ?1", [&hash], |row| row.get(0)).optional()?;
         if let Some(id) = existing {
             self.conn.execute(
                 "UPDATE items SET created_at = ?2, last_used_at = ?2, source_app_name = ?3,

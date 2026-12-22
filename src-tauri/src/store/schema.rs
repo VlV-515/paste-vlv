@@ -27,15 +27,10 @@ PRAGMA user_version = 1;
 
 pub fn prepare(conn: &Connection) -> rusqlite::Result<()> {
     conn.pragma_update(None, "journal_mode", "WAL")?;
-    conn.create_scalar_function(
-        "has_text",
-        2,
-        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
-        |args| {
-            let needle = args.get::<String>(1)?;
-            Ok(args.get::<Option<String>>(0)?.is_some_and(|text| fold(&text).contains(&needle)))
-        },
-    )
+    conn.create_scalar_function("has_text", 2, FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC, |args| {
+        let needle = args.get::<String>(1)?;
+        Ok(args.get::<Option<String>>(0)?.is_some_and(|text| fold(&text).contains(&needle)))
+    })
 }
 
 pub fn is_empty(conn: &Connection) -> rusqlite::Result<bool> {

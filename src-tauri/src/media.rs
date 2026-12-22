@@ -6,6 +6,7 @@
 use crate::app::{App, on_main};
 use crate::macos::{apps, images};
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Mutex;
 use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder, Wry};
@@ -40,9 +41,9 @@ fn find(app: &AppHandle, path: &str) -> Option<Vec<u8>> {
     match kind {
         "item" => {
             let file = state.store().item(id).ok()??.attachment_path?;
-            images::thumbnail(&std::fs::read(file).ok()?, IMAGE_SIZE)
+            images::thumbnail(Path::new(&file), IMAGE_SIZE)
         }
-        "blob" => images::thumbnail(&std::fs::read(state.archives.blob(id)?).ok()?, IMAGE_SIZE),
+        "blob" => images::thumbnail(&state.archives.blob(id)?, IMAGE_SIZE),
         "file" => {
             let (id, index) = id.split_once('/')?;
             let paths = state.store().item(id).ok()??.file_path?;

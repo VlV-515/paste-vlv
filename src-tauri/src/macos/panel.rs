@@ -30,6 +30,7 @@ use class::StripPanel;
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     PanelBuilder::<_, StripPanel>::new(app, LABEL)
         .url(WebviewUrl::App("index.html".into()))
+        .title("Paste vlv")
         .level(PanelLevel::Floating)
         .style_mask(StyleMask::empty().borderless().nonactivating_panel())
         .collection_behavior(CollectionBehavior::new().can_join_all_spaces().full_screen_auxiliary())

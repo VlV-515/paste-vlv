@@ -1,64 +1,35 @@
 #!/usr/bin/env bash
+# Builds a release version and leaves it signed in dist/Paste vlv.app.
 set -euo pipefail
 
-APP_DISPLAY_NAME="Paste vlv"
-EXECUTABLE_NAME="Paste-vlv"
+APP_BUNDLE_NAME="Paste vlv"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_DIR="$ROOT_DIR/dist/$APP_DISPLAY_NAME.app"
-LEGACY_APP_DIR="$ROOT_DIR/dist/Paste-vlv.app"
-CONTENTS_DIR="$APP_DIR/Contents"
-MACOS_DIR="$CONTENTS_DIR/MacOS"
-RESOURCES_DIR="$CONTENTS_DIR/Resources"
-ICON_FILE="$ROOT_DIR/Assets/AppIcon.icns"
-APP_VERSION="${APP_VERSION:-1.9.0}"
-APP_BUILD="${APP_BUILD:-1}"
+BUILT_APP="$ROOT_DIR/src-tauri/target/release/bundle/macos/$APP_BUNDLE_NAME.app"
+APP_DIR="$ROOT_DIR/dist/$APP_BUNDLE_NAME.app"
 CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
 
+# rustup installs here; a shell opened before the install does not have it in PATH.
+if ! command -v cargo >/dev/null && [[ -f "$HOME/.cargo/env" ]]; then
+  source "$HOME/.cargo/env"
+fi
+if ! command -v cargo >/dev/null; then
+  echo "Rust is missing. Install it from https://rustup.rs" >&2
+  exit 1
+fi
+
 cd "$ROOT_DIR"
-swift build -c release
+[[ -d node_modules ]] || npm ci
 
-rm -rf "$APP_DIR" "$LEGACY_APP_DIR"
-mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
+# Rust writes source paths into the binary; without this they include the user name.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/home --remap-path-prefix=$ROOT_DIR=/paste-vlv"
 
-cp ".build/release/$EXECUTABLE_NAME" "$MACOS_DIR/$EXECUTABLE_NAME"
-cp "$ICON_FILE" "$RESOURCES_DIR/AppIcon.icns"
+# Signing happens below, once, on the final copy.
+env -u APPLE_SIGNING_IDENTITY npm run tauri build -- --bundles app
 
-cat > "$CONTENTS_DIR/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleDevelopmentRegion</key>
-  <string>en</string>
-  <key>CFBundleExecutable</key>
-  <string>$EXECUTABLE_NAME</string>
-  <key>CFBundleIdentifier</key>
-  <string>dev.vlv.pastevlv</string>
-  <key>CFBundleDisplayName</key>
-  <string>$APP_DISPLAY_NAME</string>
-  <key>CFBundleIconFile</key>
-  <string>AppIcon</string>
-  <key>CFBundleInfoDictionaryVersion</key>
-  <string>6.0</string>
-  <key>CFBundleName</key>
-  <string>$APP_DISPLAY_NAME</string>
-  <key>CFBundlePackageType</key>
-  <string>APPL</string>
-  <key>CFBundleShortVersionString</key>
-  <string>$APP_VERSION</string>
-  <key>CFBundleVersion</key>
-  <string>$APP_BUILD</string>
-  <key>LSMinimumSystemVersion</key>
-  <string>13.0</string>
-  <key>LSUIElement</key>
-  <true/>
-  <key>NSHumanReadableCopyright</key>
-  <string>Private app for personal use.</string>
-</dict>
-</plist>
-PLIST
+mkdir -p "$ROOT_DIR/dist"
+rm -rf "$APP_DIR"
+ditto "$BUILT_APP" "$APP_DIR"
 
-chmod +x "$MACOS_DIR/$EXECUTABLE_NAME"
 if [[ "$CODESIGN_IDENTITY" == "-" ]]; then
   codesign --force --deep --sign - "$APP_DIR"
   echo "Ad-hoc signed $APP_DIR"
@@ -66,4 +37,5 @@ else
   codesign --force --deep --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP_DIR"
   echo "Developer ID signed $APP_DIR"
 fi
+codesign --verify --deep --strict "$APP_DIR"
 echo "Created $APP_DIR"

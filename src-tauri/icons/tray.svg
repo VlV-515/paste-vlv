@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
+  <!-- Template image: macOS uses only the alpha channel. -->
+  <rect x="11" y="4" width="14" height="3" rx="1.500"/>
+  <rect x="7.500" y="9" width="21" height="3" rx="1.500"/>
+  <path fill-rule="evenodd" d="M8 14h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4zM10 18.500a1.500 1.500 0 0 0 0 3h11a1.500 1.500 0 0 0 0-3zM10 24.500a1.500 1.500 0 0 0 0 3h7a1.500 1.500 0 0 0 0-3z"/>
+</svg>
