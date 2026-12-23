@@ -46,7 +46,7 @@
   .text, pre { flex: 1; min-height: 0; margin: 0; overflow: hidden; }
   .text { padding: 1px 14px 0; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
   .short { font-size: 19px; line-height: 1.35; color: var(--strong); padding-top: 6px; }
-  pre { padding: 10px 14px 0; border-block: 1px solid var(--line); background: var(--bg); font: 11.5px/1.6 var(--mono); white-space: pre; tab-size: 2; }
+  pre { padding: 10px 14px 0; border-block: 1px solid var(--line); background: var(--bg); font: 11.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
   .comment { color: var(--comment); font-style: italic; }
   .string { color: var(--string); }
   .number { color: var(--constant); }
