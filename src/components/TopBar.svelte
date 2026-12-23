@@ -69,21 +69,25 @@
     <button class="icon" aria-label={t('newGroup')} title={t('newGroup')} onclick={() => (panel.form = { cards: [] })}><Plus size={16} /></button>
   </nav>
 
-  {#if session.settings?.paused}
-    <button class="paused" title={t('resume')} onclick={() => session.change({ paused: false })}><Pause size={12} />{t('paused')}</button>
-  {/if}
-  <button class="icon" aria-label={t('options')} title={t('options')} aria-haspopup="menu" onclick={(e) => panel.mainMenu(under(e))}><Ellipsis size={17} /></button>
+  <div class="end">
+    {#if session.settings?.paused}
+      <button class="paused" title={t('resume')} onclick={() => session.change({ paused: false })}><Pause size={12} />{t('paused')}</button>
+    {/if}
+    <button class="icon" aria-label={t('options')} title={t('options')} aria-haspopup="menu" onclick={(e) => panel.mainMenu(under(e))}><Ellipsis size={17} /></button>
+  </div>
 </header>
 
 <style>
   header { display: flex; align-items: stretch; gap: 10px; height: 50px; padding: 0 20px; border-bottom: 1px solid var(--line); flex: none; }
-  header > .icon, .paused { align-self: center; }
-  .search { display: flex; align-items: center; gap: 9px; width: 254px; flex: none; color: var(--muted); }
-  .search input { flex: 1; height: 100%; padding: 0; background: none; border: 0; outline: none; font-size: 14px; color: var(--strong); caret-color: var(--accent); -webkit-user-select: text; user-select: text; }
+  /* Both sides grow the same, so the groups stay in the center until they need the space. */
+  .search, .end { flex: 1 1 0; }
+  .end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: max-content; }
+  .search { display: flex; align-items: center; gap: 9px; min-width: 254px; color: var(--muted); }
+  .search input { flex: 1; max-width: 230px; height: 100%; padding: 0; background: none; border: 0; outline: none; font-size: 14px; color: var(--strong); caret-color: var(--accent); -webkit-user-select: text; user-select: text; }
   .search input::placeholder { color: var(--muted); opacity: 1; }
   .clear { display: inline-flex; padding: 3px; color: var(--muted); }
 
-  nav { flex: 1; display: flex; align-items: stretch; gap: 2px; margin-bottom: -1px; padding-left: 10px; overflow-x: auto; scrollbar-width: none; }
+  nav { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; gap: 2px; margin-bottom: -1px; overflow-x: auto; scrollbar-width: none; }
   nav::-webkit-scrollbar { display: none; }
   nav .icon { align-self: center; margin-left: 4px; }
   .tab { position: relative; display: flex; align-items: center; gap: 8px; flex: none; max-width: 200px; padding: 0 13px; border-radius: 0; color: var(--muted); font-weight: 500; }
