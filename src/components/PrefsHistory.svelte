@@ -41,6 +41,12 @@
     if (await session.run(api.clearHistory().then(() => true))) session.toast({ kind: 'done', text: t('cleared') });
   }
 
+  async function erase() {
+    if (!(await session.ask({ title: t('eraseTitle'), body: [t('eraseBody'), t('eraseBodyOld')], action: t('eraseAll') }))) return;
+    if (await session.run(api.eraseEverything().then(() => true))) session.toast({ kind: 'done', text: t('erased') });
+    await measure();
+  }
+
   async function removeUnused() {
     if (!unused) return;
     const title = t('unusedTitle', { count: number(unused.count) });
@@ -84,6 +90,7 @@
       <button class="quiet" disabled={!unused?.count} onclick={removeUnused}>{t('delete')}…</button>
     </Setting>
     <Setting label={t('clearLabel')} note={t('clearNote')}><button class="quiet red" onclick={clear}>{t('clear')}</button></Setting>
+    <Setting label={t('eraseAll')} note={t('eraseAllNote')}><button class="quiet red" onclick={erase}>{t('erase')}</button></Setting>
   </div>
 </section>
 {#if menu}<MenuList label={t('addApp')} {...menu} onclose={() => (menu = null)} />{/if}

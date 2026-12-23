@@ -168,6 +168,26 @@ fn deleting_a_group_returns_its_items() {
 }
 
 #[test]
+fn erasing_leaves_only_the_settings() {
+    let (_dir, mut store) = store();
+    let settings = Settings { paused: true, ..Settings::default() };
+    store.save_settings(&settings).unwrap();
+    let work = group(&store, "Work");
+    let grouped = copy(&mut store, "grouped");
+    store.assign(&[grouped], Some(&work)).unwrap();
+    store.capture(&Content::Image(vec![1]), SourceApp::default()).unwrap();
+    std::fs::write(store.attachments.join("OLD.tiff"), [0; 10]).unwrap();
+    let deleted = copy(&mut store, "deleted");
+    store.delete(&[deleted], None).unwrap();
+
+    store.erase().unwrap();
+    assert!(store.all_items().unwrap().is_empty() && store.pinboards().unwrap().is_empty());
+    assert!(store.undo_delete().unwrap().is_empty(), "nothing can come back");
+    assert_eq!(files(&store), 0);
+    assert_eq!(store.settings().unwrap(), settings);
+}
+
+#[test]
 fn settings_survive_a_restart() {
     let (dir, store) = store();
     let settings = Settings { paused: true, excluded_apps: vec!["com.example.vault".into()], ..Settings::default() };

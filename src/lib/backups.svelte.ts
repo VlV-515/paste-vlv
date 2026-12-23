@@ -35,7 +35,10 @@ class Backups {
   async load() {
     this.list = (await session.run(api.listBackups())) ?? [];
     this.loaded = true;
-    if (!this.current) this.id = this.list[0]?.id ?? null;
+    if (!this.current) {
+      this.id = this.list[0]?.id ?? null;
+      this.chosen = new Set();
+    }
     await this.show();
     // It reads every backup, so it goes last.
     this.counts = (await session.run(api.backupCounts())) ?? {};
@@ -97,6 +100,12 @@ class Backups {
     if (!id) return;
     if (await session.ask({ title: t('deleteBackupTitle'), body: [t('deleteBackupBody')], action: t('delete') })) {
       await session.run(api.deleteBackup(id));
+    }
+  }
+
+  async removeAll() {
+    if (await session.ask({ title: t('deleteBackupsTitle'), body: [t('deleteBackupsBody')], action: t('deleteBackupsAction') })) {
+      await this.#do(api.deleteAllBackups(), t('backupsDeleted'));
     }
   }
 

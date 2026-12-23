@@ -97,6 +97,11 @@ pub fn clear_history(app: AppHandle) -> Result<()> {
     change(&app, Store::clear_history)
 }
 
+#[tauri::command(async)]
+pub fn erase_everything(app: AppHandle) -> Result<()> {
+    app::erase_everything(&app)
+}
+
 // Groups
 
 #[tauri::command(async)]
@@ -278,6 +283,11 @@ pub fn delete_backup(app: AppHandle, id: String) -> Result<()> {
     app.state::<App>().archives.delete(&id)?;
     backups_changed(&app);
     Ok(())
+}
+
+#[tauri::command(async)]
+pub fn delete_all_backups(app: AppHandle) -> Result<()> {
+    app::delete_all_backups(&app)
 }
 
 // Groups as JSON. The dialogs are native because the menu bar opens them without any window.

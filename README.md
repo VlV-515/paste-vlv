@@ -135,6 +135,8 @@ Paste vlv saves its whole state every 3 hours and keeps it for 15 days. You can 
 
 Compare a backup with the one before it or with the current state, choose what you want back, or revert everything. Reverting backs up the current state first, so it can be undone too.
 
+You can delete one backup or all of them from the same window. To delete the history, the groups and the backups at once, use **Preferences > History > Erase everything**. That cannot be undone.
+
 ## Preferences
 
 ![General preferences](docs/images/preferences.png)

@@ -107,6 +107,22 @@ fn deleting_backups_removes_their_images() {
 }
 
 #[test]
+fn all_backups_can_be_deleted_without_touching_the_items() {
+    let mut s = Setup::new();
+    let image = s.store.capture(&Content::Image(vec![7; 9]), SourceApp::default()).unwrap();
+    let key = s.store.item(&image).unwrap().unwrap().content_hash;
+    s.back_up();
+    s.copy("one");
+    s.back_up();
+    assert_eq!(s.archives.list().len(), 2);
+    s.archives.delete_all().unwrap();
+    assert!(s.archives.list().is_empty() && s.archives.blob(&key).is_none());
+    let path = s.store.item(&image).unwrap().unwrap().attachment_path.unwrap();
+    assert_eq!(std::fs::read(path).unwrap(), [7; 9]);
+    assert!(s.back_up(), "the next backup starts over");
+}
+
+#[test]
 fn groups_travel_as_json() {
     let mut from = Setup::new();
     let work = from.store.create_pinboard("Work", "#63D957").unwrap().unwrap();

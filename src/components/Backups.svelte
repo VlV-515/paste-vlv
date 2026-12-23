@@ -55,7 +55,10 @@
         {/each}
       {/each}
     </nav>
-    <div class="bottom"><button class="quiet" onclick={backups.backUp}>{t('backUpNow')}</button></div>
+    <div class="bottom">
+      <button class="quiet" onclick={backups.backUp}>{t('backUpNow')}</button>
+      {#if backups.list.length}<button class="quiet red" onclick={() => backups.removeAll()}>{t('deleteBackups')}</button>{/if}
+    </div>
   </aside>
 
   {#if backups.current}
@@ -160,9 +163,10 @@
   .added { color: var(--added); }
   .removed { color: var(--removed); }
   .modified { color: var(--modified); }
-  .bottom { padding: 10px; border-top: 1px solid var(--line); }
+  .bottom { display: grid; gap: 7px; padding: 10px; border-top: 1px solid var(--line); }
   .bottom .quiet { width: 100%; }
   .quiet { padding: 4px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--strong); }
+  .bottom .red { color: var(--danger); }
 
   main { display: flex; flex-direction: column; min-height: 0; }
   header { display: flex; align-items: center; gap: 12px; padding: 13px 18px; flex: none; }

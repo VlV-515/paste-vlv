@@ -45,6 +45,8 @@ export interface Api {
   runningApps(): Promise<AppName[]>;
   appNames(ids: string[]): Promise<string[]>;
   clearHistory(): Promise<void>;
+  /** Items, groups and backups. */
+  eraseEverything(): Promise<void>;
   unusedImages(): Promise<Unused>;
   deleteUnusedImages(): Promise<void>;
   openPage(page: 'author' | 'project' | 'license'): Promise<void>;
@@ -56,6 +58,7 @@ export interface Api {
   restoreRows(id: string, mode: Mode, rows: string[]): Promise<void>;
   revertToBackup(id: string): Promise<void>;
   deleteBackup(id: string): Promise<void>;
+  deleteAllBackups(): Promise<void>;
   onBackupsChanged(run: () => void): Promise<unknown>;
 
   onChanged(run: () => void): Promise<unknown>;
@@ -95,6 +98,7 @@ const native = (): Api => ({
   runningApps: () => invoke('running_apps'),
   appNames: (ids) => invoke('app_names', { ids }),
   clearHistory: () => invoke('clear_history'),
+  eraseEverything: () => invoke('erase_everything'),
   unusedImages: () => invoke('unused_images'),
   deleteUnusedImages: () => invoke('delete_unused_images'),
   openPage: (page) => invoke('open_page', { page }),
@@ -106,6 +110,7 @@ const native = (): Api => ({
   restoreRows: (id, mode, rows) => invoke('restore_rows', { id, mode, rows }),
   revertToBackup: (id) => invoke('revert_to_backup', { id }),
   deleteBackup: (id) => invoke('delete_backup', { id }),
+  deleteAllBackups: () => invoke('delete_all_backups'),
   onBackupsChanged: (run) => listen('backups-changed', run),
 
   onChanged: (run) => listen('changed', run),

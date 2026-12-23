@@ -223,6 +223,15 @@ export const demo: Api = {
   runningApps: async () => Object.entries(NAMES).map(([id, name]) => ({ id, name })),
   appNames: async (ids) => ids.map((id) => NAMES[id] ?? id),
   clearHistory: () => demo.remove(items.map((item) => item.id), null),
+  async eraseEverything() {
+    await change(() => {
+      items = [];
+      boards = [];
+      undo = null;
+    });
+    unused = { count: 0, bytes: 0 };
+    await changeBackups([]);
+  },
   unusedImages: async () => unused,
   deleteUnusedImages: async () => void (unused = { count: 0, bytes: 0 }),
   openPage: async (page) => console.info('page', page),
@@ -258,6 +267,7 @@ export const demo: Api = {
   restoreRows: async (_, __, rows) => console.info('restore', rows),
   revertToBackup: () => changeBackups([{ id: `backup-${++counter}`, createdAt: Date.now() / 1000, reason: 'preRevert' }, ...backups]),
   deleteBackup: (id) => changeBackups(backups.filter((backup) => backup.id !== id)),
+  deleteAllBackups: () => changeBackups([]),
   onBackupsChanged: async (run) => backupListeners.add(run),
 
   onChanged: async (run) => changed.add(run),

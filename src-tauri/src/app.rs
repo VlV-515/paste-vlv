@@ -194,6 +194,28 @@ pub fn back_up(app: &AppHandle, reason: Reason) -> Result<()> {
     Ok(())
 }
 
+pub fn delete_all_backups(app: &AppHandle) -> Result<()> {
+    let state = app.state::<App>();
+    let _one = lock(&state.backing_up);
+    let result = state.archives.delete_all();
+    // Some may be gone even if it failed.
+    backups_changed(app);
+    result
+}
+
+/// Items, groups and backups. No backup can start halfway and keep what is being erased.
+pub fn erase_everything(app: &AppHandle) -> Result<()> {
+    let state = app.state::<App>();
+    let _one = lock(&state.backing_up);
+    let result = {
+        let mut store = state.store();
+        store.erase().and_then(|()| state.archives.delete_all())
+    };
+    changed(app);
+    backups_changed(app);
+    result
+}
+
 pub fn remove_expired(app: &AppHandle) {
     let state = app.state::<App>();
     let Some(limit) = state.settings().retention.limit() else { return };

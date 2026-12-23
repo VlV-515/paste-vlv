@@ -110,6 +110,12 @@ impl Store {
         // Files still in use are kept; see `purge_files`.
         self.forget_undo()
     }
+
+    /// Deletes every item, group and image. Settings stay.
+    pub fn erase(&mut self) -> Result<()> {
+        self.replace_all(&[], &[])?;
+        self.delete_unused_files()
+    }
 }
 
 /// Position after the last item of the group.

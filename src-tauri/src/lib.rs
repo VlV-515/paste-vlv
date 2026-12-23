@@ -92,6 +92,7 @@ pub fn run() {
             commands::assign_cards,
             commands::move_card,
             commands::clear_history,
+            commands::erase_everything,
             commands::create_pinboard,
             commands::update_pinboard,
             commands::delete_pinboard,
@@ -114,6 +115,7 @@ pub fn run() {
             commands::restore_rows,
             commands::revert_to_backup,
             commands::delete_backup,
+            commands::delete_all_backups,
             commands::export_groups,
             commands::import_groups,
         ])

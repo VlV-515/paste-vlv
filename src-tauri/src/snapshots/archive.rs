@@ -134,6 +134,14 @@ impl Archives {
         Ok(())
     }
 
+    pub fn delete_all(&self) -> Result<()> {
+        for summary in self.list() {
+            std::fs::remove_file(&summary.path)?;
+        }
+        self.remove_unused_blobs();
+        Ok(())
+    }
+
     pub fn prune(&self, older_than: Time) {
         let old: Vec<_> = self.list().into_iter().filter(|summary| summary.created_at < older_than).collect();
         for summary in &old {
