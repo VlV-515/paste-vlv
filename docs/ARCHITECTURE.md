@@ -22,8 +22,7 @@ Svelte components ── lib/{panel,backups,session}.svelte.ts ── lib/api.ts
 | `models.rs`, `settings.rs` | Items, groups, captured content and preferences |
 | `store/` | SQLite: schema, search, order, delete and undo, image files |
 | `legacy.rs` | Imports the data and preferences of version 1, once |
-| `snapshots/` | Backups: files, comparison, restore and revert |
-| `transfer.rs` | Groups as a JSON file |
+| `snapshots/` | Backups: files, comparison, restore and revert. Also the ZIP of the whole app. |
 | `media.rs` | The `media` protocol: thumbnails and icons |
 | `tray.rs` | Menu bar, app menu, and the preferences and backups windows |
 | `macos/` | Clipboard, paste, panel, app icons, thumbnails and login item. The only place with `unsafe`. |
@@ -61,7 +60,8 @@ Everything is in `~/Library/Application Support/PasteVLv`:
   its group is permanent once the undo is gone.
 - Backups keep the format of version 1. A state is skipped when its hash, which
   ignores dates of use, is the same as the last one.
-- Group files use schema 4 and accept 2 to 4.
+- The ZIP of the whole app holds `paste-vlv.json`, `snapshots/` and `blobs/`. Images
+  travel once, as blobs, and paths are rewritten because the user may have another name.
 
 ## Decisions
 

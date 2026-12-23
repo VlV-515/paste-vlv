@@ -13,7 +13,6 @@ mod parity_tests;
 mod settings;
 mod snapshots;
 mod store;
-mod transfer;
 mod tray;
 
 use app::App;
@@ -116,8 +115,8 @@ pub fn run() {
             commands::revert_to_backup,
             commands::delete_backup,
             commands::delete_all_backups,
-            commands::export_groups,
-            commands::import_groups,
+            commands::export_everything,
+            commands::import_everything,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start the app");

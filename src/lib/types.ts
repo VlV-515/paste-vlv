@@ -54,6 +54,14 @@ export interface AppName {
   id: string;
   name: string;
 }
+/** What an import of the whole app brought. */
+export interface ImportDone {
+  items: number;
+  groups: number;
+  shortcutFailed: boolean;
+  loginFailed: boolean;
+}
+
 export interface Unused {
   count: number;
   bytes: number;

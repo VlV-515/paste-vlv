@@ -26,6 +26,7 @@ rusqlite = { version = "0.37", features = ["bundled", "functions"] }
 sha2 = "0.10"
 tempfile = "3"
 unicode-normalization = "0.1"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 uuid = { version = "1", features = ["v4"] }
 block2 = "0.6"
 objc2 = "0.6"

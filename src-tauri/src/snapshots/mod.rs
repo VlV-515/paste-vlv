@@ -1,6 +1,7 @@
 //! Automatic backups of the whole state, in the format of version 1.
 
 pub mod archive;
+pub mod bundle;
 pub mod compare;
 pub mod diff;
 #[cfg(test)]

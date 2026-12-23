@@ -5,7 +5,6 @@ use crate::legacy;
 use crate::models::now;
 use crate::snapshots::{archive::Archives, archive::Reason, compare, diff::diff};
 use crate::store::Store;
-use crate::transfer;
 use plist::{Dictionary, Value};
 use serde_json::Value as Json;
 use std::path::Path;
@@ -85,19 +84,6 @@ fn reads_backups_with_the_same_hash_and_changes() {
 
     // The imported state is the one last backed up, so no new backup is needed.
     assert!(!archives.write(compare::current(&store).unwrap(), Reason::Automatic, false).unwrap());
-}
-
-#[test]
-fn exports_the_same_groups() {
-    let (dir, mut store, _) = open();
-    let theirs: Json = serde_json::from_slice(&std::fs::read(dir.path().join("export.json")).unwrap()).unwrap();
-    let (ours, _) = transfer::export(&store).unwrap();
-    let ours: Json = serde_json::from_slice(&ours).unwrap();
-    for part in ["schemaVersion", "exportedBy", "pinboards", "items"] {
-        assert_eq!(ours[part], theirs[part], "{part}");
-    }
-    let bytes = serde_json::to_vec(&theirs).unwrap();
-    assert_eq!(transfer::import(&mut store, &bytes).unwrap().new_items, 0);
 }
 
 /// Checks a copy of real data. Prints numbers only.

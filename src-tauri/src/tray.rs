@@ -26,8 +26,6 @@ fn menu(app: &AppHandle, settings: &Settings) -> tauri::Result<Menu<Wry>> {
         .item(&pause?)
         .separator()
         .item(&item("backups", "Backup History…", "Historial de respaldos…", None)?)
-        .item(&item("export", "Export Groups…", "Exportar grupos…", None)?)
-        .item(&item("import", "Import Groups…", "Importar grupos…", None)?)
         .separator()
         .item(&item("preferences", "Preferences…", "Preferencias…", Some("Cmd+,"))?)
         .item(&item("quit", "Quit Paste vlv", "Salir de Paste vlv", Some("Cmd+Q"))?)
@@ -59,8 +57,6 @@ fn act(app: &AppHandle, id: &str) {
             settings.paused = !settings.paused;
             let _ = commands::apply_settings(app, settings);
         }
-        "export" => commands::export_groups(app.clone()),
-        "import" => commands::import_groups(app.clone()),
         "preferences" | "backups" => drop(open_window(app, id)),
         "quit" => app.exit(0),
         _ => {}

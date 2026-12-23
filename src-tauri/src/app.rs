@@ -5,8 +5,10 @@ use crate::macos::{apps, images, panel, paste, pasteboard};
 use crate::models::{Content, SourceApp, now};
 use crate::settings::Settings;
 use crate::snapshots::archive::{Archives, Reason};
+use crate::snapshots::bundle::{Bundle, Imported, Incoming};
 use crate::snapshots::compare;
 use crate::store::Store;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
@@ -192,6 +194,57 @@ pub fn back_up(app: &AppHandle, reason: Reason) -> Result<()> {
     state.archives.prune(state.settings().backup_limit());
     backups_changed(app);
     Ok(())
+}
+
+pub fn delete_backup(app: &AppHandle, id: &str) -> Result<()> {
+    let state = app.state::<App>();
+    let _one = lock(&state.backing_up);
+    state.archives.delete(id)?;
+    backups_changed(app);
+    Ok(())
+}
+
+pub fn delete_old_backups(app: &AppHandle) {
+    let state = app.state::<App>();
+    let _one = lock(&state.backing_up);
+    state.archives.prune(state.settings().backup_limit());
+    backups_changed(app);
+}
+
+/// Writes the whole app as a ZIP in `folder`. Backups wait, so none changes halfway.
+pub fn export_everything(app: &AppHandle, folder: &Path, open_at_login: bool) -> Result<PathBuf> {
+    let state = app.state::<App>();
+    let _one = lock(&state.backing_up);
+    let (current, settings) = {
+        let store = state.store();
+        (compare::current(&store)?, store.settings()?)
+    };
+    let bundle = Bundle::new(&state.archives, current, settings, open_at_login);
+    // Temporary files can only be read by the user, and the ZIP stays that way.
+    let mut file = tempfile::NamedTempFile::new_in(folder)?;
+    bundle.write(&state.archives, &mut file)?;
+    let path = folder.join(format!("paste-vlv-{}.zip", chrono::Local::now().format("%Y-%m-%d-%H-%M-%S")));
+    file.persist_noclobber(&path).map_err(|e| e.error)?;
+    Ok(path)
+}
+
+/// Returns what came, its preferences, and whether the app opened at login there. The
+/// shortcut is left as it was: changing it is up to `apply_settings`.
+pub fn import_everything(app: &AppHandle, path: &Path) -> Result<(Imported, Settings, bool)> {
+    let state = app.state::<App>();
+    let incoming = Incoming::read(&state.archives, std::fs::File::open(path)?)?;
+    let (settings, open_at_login) = (incoming.bundle.settings.clone(), incoming.bundle.open_at_login);
+    let _one = lock(&state.backing_up);
+    let imported = {
+        let mut store = state.store();
+        let old = store.settings()?;
+        // Saved together: the old retention must never see the new items.
+        let new = Settings { shortcut: old.shortcut, last_backup_check: old.last_backup_check, ..settings.clone() };
+        incoming.install(&state.archives, &mut store, &new)?
+    };
+    changed(app);
+    backups_changed(app);
+    Ok((imported, settings, open_at_login))
 }
 
 pub fn delete_all_backups(app: &AppHandle) -> Result<()> {

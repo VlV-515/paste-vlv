@@ -59,9 +59,9 @@ pub struct Summary {
 
 #[derive(Clone)]
 pub struct Archives {
-    snapshots: PathBuf,
-    blobs: PathBuf,
-    attachments: PathBuf,
+    pub(super) snapshots: PathBuf,
+    pub(super) blobs: PathBuf,
+    pub(super) attachments: PathBuf,
 }
 
 impl Archives {
@@ -175,12 +175,13 @@ impl Archives {
         }
         let Some(blob) = key.and_then(|key| self.blob(&key)) else { return };
         let target = self.attachments.join(format!("{}.tiff", new_id()));
-        if std::fs::copy(blob, &target).is_ok() {
+        // As in `store_blob`, a link takes no extra space.
+        if std::fs::hard_link(&blob, &target).is_ok() || std::fs::copy(&blob, &target).is_ok() {
             item.attachment_path = Some(target.to_string_lossy().into_owned());
         }
     }
 
-    fn store_blob(&self, item: &Item) -> Option<String> {
+    pub(super) fn store_blob(&self, item: &Item) -> Option<String> {
         let source = Path::new(item.attachment_path.as_deref().filter(|_| item.kind == Kind::Image)?);
         let key = &item.content_hash;
         if self.blob(key).is_none() {
@@ -207,7 +208,7 @@ impl Archives {
     }
 }
 
-fn files(folder: &Path) -> Vec<PathBuf> {
+pub(super) fn files(folder: &Path) -> Vec<PathBuf> {
     let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
     entries
         .map(|entry| entry.path())
@@ -215,8 +216,17 @@ fn files(folder: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// Whether the file can be read as a backup.
+pub(super) fn check(path: &Path) -> Result<()> {
+    read(path).map(drop)
+}
+
 fn read(path: &Path) -> Result<Archive> {
     serde_json::from_slice(&std::fs::read(path)?).map_err(|e| AppError::new("bad_backup", e.to_string()))
+}
+
+pub(super) fn is_backup(name: &str) -> bool {
+    !name.contains('/') && summary(name.into()).is_some()
 }
 
 fn summary(path: PathBuf) -> Option<Summary> {

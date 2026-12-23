@@ -212,8 +212,8 @@ export const demo: Api = {
 
   loadSettings: async () => settings,
   saveSettings: (next) => change(() => (settings = next)),
-  exportGroups: async () => console.info('export'),
-  importGroups: async () => console.info('import'),
+  exportEverything: async () => console.info('export everything'),
+  importEverything: async () => ({ items: items.length, groups: boards.length, shortcutFailed: false, loginFailed: false }),
   openWindow: async (name) => console.info('open', name),
   quit: async () => console.info('quit'),
 

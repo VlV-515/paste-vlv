@@ -5,17 +5,17 @@ use crate::cards::Card;
 use crate::error::{AppError, Result};
 use crate::macos::{apps, login_item, panel, paste};
 use crate::models::Pinboard;
-use crate::settings::{Language, Settings, Shortcut as Keys};
+use crate::settings::{Settings, Shortcut as Keys};
 use crate::snapshots::archive::{Reason, Summary};
 use crate::snapshots::compare::{self, Counts, Mode, View};
-use crate::store::{Store, Unused, write_atomic};
-use crate::{transfer, tray};
+use crate::store::{Store, Unused};
+use crate::tray;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::str::FromStr;
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_dialog::{DialogExt, FilePath, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use tauri_plugin_opener::OpenerExt;
 
@@ -154,8 +154,7 @@ pub fn apply_settings(app: &AppHandle, mut new: Settings) -> Result<()> {
             app::back_up_if_due(&app);
         }
         if new.backup_days != old.backup_days {
-            app.state::<App>().archives.prune(new.backup_limit());
-            backups_changed(&app);
+            app::delete_old_backups(&app);
         }
         if new.retention != old.retention {
             app::remove_expired(&app);
@@ -280,9 +279,7 @@ pub fn revert_to_backup(app: AppHandle, id: String) -> Result<()> {
 
 #[tauri::command(async)]
 pub fn delete_backup(app: AppHandle, id: String) -> Result<()> {
-    app.state::<App>().archives.delete(&id)?;
-    backups_changed(&app);
-    Ok(())
+    app::delete_backup(&app, &id)
 }
 
 #[tauri::command(async)]
@@ -290,100 +287,46 @@ pub fn delete_all_backups(app: AppHandle) -> Result<()> {
     app::delete_all_backups(&app)
 }
 
-// Groups as JSON. The dialogs are native because the menu bar opens them without any window.
+// The whole app as a ZIP
 
-#[tauri::command]
-pub fn export_groups(app: AppHandle) {
-    std::thread::spawn(move || {
-        let spanish = prepare_dialogs(&app);
-        let t = |english: &'static str, translated: &'static str| if spanish { translated } else { english };
-        let name = format!("paste-vlv-groups-{}.json", chrono::Local::now().format("%Y-%m-%d-%H-%M-%S"));
-        let dialog = app.dialog().file().set_title(t("Export groups", "Exportar grupos"));
-        let Some(path) = dialog.set_file_name(name).add_filter("JSON", &["json"]).blocking_save_file() else { return };
-        let result = to_path(path).and_then(|path| {
-            let (json, summary) = transfer::export(&app.state::<App>().store())?;
-            write_atomic(&path, &json)?;
-            Ok(summary)
-        });
-        match result {
-            Ok(done) => {
-                let body = format!(
-                    "{}: {}\n{}: {}\n\n{}\n{}: {}\n{}: {}",
-                    t("Groups", "Grupos"),
-                    done.groups,
-                    t("Texts", "Textos"),
-                    done.items,
-                    t("Not included:", "No se incluyeron:"),
-                    t("Without a group", "Sin grupo"),
-                    done.ungrouped_left_out,
-                    t("Images and files", "Imágenes y archivos"),
-                    done.not_text_left_out,
-                );
-                say(&app, t("Groups exported", "Grupos exportados"), &body, MessageDialogKind::Info);
-            }
-            Err(e) => {
-                let title = t("The groups could not be exported", "No se pudieron exportar los grupos");
-                say(&app, title, &e.detail, MessageDialogKind::Error);
-            }
-        }
-    });
+/// Saves it in Downloads and shows it in Finder.
+#[tauri::command(async)]
+pub fn export_everything(app: AppHandle) -> Result<()> {
+    let folder = app.path().download_dir()?;
+    let open_at_login = on_main(&app, |_| login_item::status() != login_item::LoginItem::Off).unwrap_or(false);
+    let path = app::export_everything(&app, &folder, open_at_login)?;
+    // It is already saved, so failing to show it is not an error.
+    let _ = app.opener().reveal_item_in_dir(path);
+    Ok(())
 }
 
-#[tauri::command]
-pub fn import_groups(app: AppHandle) {
-    std::thread::spawn(move || {
-        let spanish = prepare_dialogs(&app);
-        let t = |english: &'static str, translated: &'static str| if spanish { translated } else { english };
-        let dialog = app.dialog().file().set_title(t("Import groups", "Importar grupos"));
-        let Some(path) = dialog.add_filter("JSON", &["json"]).blocking_pick_file() else { return };
-        let result = to_path(path).and_then(|path| {
-            let json = std::fs::read(path)?;
-            change(&app, |store| transfer::import(store, &json))
-        });
-        match result {
-            Ok(done) => {
-                let body = format!(
-                    "{}: {}\n{}: {}\n{}: {}\n{}: {}",
-                    t("New groups", "Grupos nuevos"),
-                    done.new_groups,
-                    t("Updated groups", "Grupos actualizados"),
-                    done.updated_groups,
-                    t("New texts", "Textos nuevos"),
-                    done.new_items,
-                    t("Updated texts", "Textos actualizados"),
-                    done.updated_items,
-                );
-                say(&app, t("Groups imported", "Grupos importados"), &body, MessageDialogKind::Info);
-            }
-            Err(e) => {
-                let body = match e.code {
-                    "import_version" => t("It comes from an unknown version.", "Es de una versión desconocida."),
-                    "import_format" => t("It is not a Paste vlv file.", "No es un archivo de Paste vlv."),
-                    "import_duplicate" => t("It has repeated ids.", "Tiene identificadores repetidos."),
-                    "import_group" => t("It has texts without a group.", "Tiene textos sin grupo."),
-                    "import_kind" => t("It has items that are not text.", "Tiene elementos que no son texto."),
-                    _ => &e.detail,
-                };
-                let title = t("The file could not be imported", "No se pudo importar el archivo");
-                say(&app, title, body, MessageDialogKind::Error);
-            }
-        }
-    });
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDone {
+    items: usize,
+    groups: usize,
+    /// Another app has the shortcut, so the one from before stays.
+    shortcut_failed: bool,
+    login_failed: bool,
 }
 
-/// Brings the app to the front for its dialogs. Returns whether they go in Spanish.
-fn prepare_dialogs(app: &AppHandle) -> bool {
-    on_main(app, |app| {
-        panel::hide(app);
-        apps::activate_self();
-    });
-    app.state::<App>().settings().language == Language::Spanish
+/// Returns nothing if the user chose no file.
+#[tauri::command(async)]
+pub fn import_everything(app: AppHandle) -> Result<Option<ImportDone>> {
+    let Some(path) = app.dialog().file().add_filter("ZIP", &["zip"]).blocking_pick_file() else { return Ok(None) };
+    let (imported, mut settings, open_at_login) = app::import_everything(&app, &to_path(path)?)?;
+    let shortcut_failed = match apply_settings(&app, settings.clone()) {
+        Err(error) if error.code == "shortcut" => {
+            settings.shortcut = app.state::<App>().settings().shortcut;
+            apply_settings(&app, settings)?;
+            true
+        }
+        result => result.map(|()| false)?,
+    };
+    let login_failed = open_at_login && !on_main(&app, |_| login_item::set(true).is_ok()).unwrap_or(false);
+    Ok(Some(ImportDone { items: imported.items, groups: imported.groups, shortcut_failed, login_failed }))
 }
 
 fn to_path(path: FilePath) -> Result<PathBuf> {
     path.into_path().map_err(|e| AppError::new("io", e.to_string()))
-}
-
-fn say(app: &AppHandle, title: &str, body: &str, kind: MessageDialogKind) {
-    app.dialog().message(body).title(title).kind(kind).blocking_show();
 }

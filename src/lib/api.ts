@@ -2,7 +2,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { AppError, AppName, Backup, BackupView, Counts, History, LoginItem, Mode, Settings, Unused } from './types';
+import type { AppError, AppName, Backup, BackupView, Counts, History, ImportDone, LoginItem, Mode, Settings, Unused } from './types';
 
 export type WindowName = 'panel' | 'preferences' | 'backups';
 
@@ -32,8 +32,10 @@ export interface Api {
 
   loadSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;
-  exportGroups(): Promise<void>;
-  importGroups(): Promise<void>;
+  /** Saves a ZIP in Downloads and shows it in Finder. */
+  exportEverything(): Promise<void>;
+  /** Asks for the ZIP. Returns `null` if none was chosen. */
+  importEverything(): Promise<ImportDone | null>;
   openWindow(name: 'preferences' | 'backups'): Promise<void>;
   quit(): Promise<void>;
 
@@ -87,8 +89,8 @@ const native = (): Api => ({
 
   loadSettings: () => invoke('load_settings'),
   saveSettings: (settings) => invoke('save_settings', { settings }),
-  exportGroups: () => invoke('export_groups'),
-  importGroups: () => invoke('import_groups'),
+  exportEverything: () => invoke('export_everything'),
+  importEverything: () => invoke('import_everything'),
   openWindow: (name) => invoke('open_window', { name }),
   quit: () => invoke('quit'),
 

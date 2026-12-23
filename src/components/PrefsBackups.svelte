@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api } from '../lib/api';
-  import { ago, t } from '../lib/i18n.svelte';
+  import { ago, number, t } from '../lib/i18n.svelte';
   import { session } from '../lib/session.svelte';
   import type { Backup } from '../lib/types';
   import Segmented from './Segmented.svelte';
@@ -17,6 +17,25 @@
 
   async function backUp() {
     if (await session.run(api.backUpNow().then(() => true))) session.toast({ kind: 'done', text: t('backedUp') });
+  }
+
+  let busy = $state<'export' | 'import' | null>(null);
+  async function exportAll() {
+    busy = 'export';
+    if (await session.run(api.exportEverything().then(() => true))) session.toast({ kind: 'done', text: t('exported') });
+    busy = null;
+  }
+  async function importAll() {
+    if (!(await session.ask({ title: t('importAllTitle'), body: [t('importAllBody'), t('importAllSafe')], action: t('importAllAction') }))) return;
+    busy = 'import';
+    const done = await session.run(api.importEverything());
+    if (done) {
+      // The language may have changed too.
+      await session.load();
+      const pending = [done.shortcutFailed && t('importShortcut'), done.loginFailed && t('importLogin')].filter(Boolean);
+      session.toast({ kind: 'done', text: t('importedAll', { items: number(done.items), groups: number(done.groups) }), detail: pending.join('\n') });
+    }
+    busy = null;
   }
 </script>
 
@@ -37,9 +56,9 @@
 </section>
 <section>
   <div class="box">
-    <Setting label={t('groupsFile')} note={t('groupsFileNote')}>
-      <button class="quiet" onclick={() => api.importGroups()}>{t('importShort')}</button>
-      <button class="quiet" onclick={() => api.exportGroups()}>{t('exportShort')}</button>
+    <Setting label={t('wholeApp')} note={t('wholeAppNote')}>
+      <button class="quiet" disabled={!!busy} onclick={importAll}>{busy === 'import' ? t('importing') : t('importShort')}</button>
+      <button class="quiet" disabled={!!busy} onclick={exportAll}>{busy === 'export' ? t('exporting') : t('exportShort')}</button>
     </Setting>
   </div>
 </section>

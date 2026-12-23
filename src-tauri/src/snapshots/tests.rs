@@ -1,9 +1,10 @@
 use super::archive::{Archives, Reason};
+use super::bundle::{Bundle, Imported, Incoming};
 use super::compare::{Mode, apply, counts, current, revert, view};
 use super::diff::Field;
 use crate::models::{Content, SourceApp, now};
+use crate::settings::Settings;
 use crate::store::Store;
-use crate::transfer;
 
 struct Setup {
     _dir: tempfile::TempDir,
@@ -122,25 +123,89 @@ fn all_backups_can_be_deleted_without_touching_the_items() {
     assert!(s.back_up(), "the next backup starts over");
 }
 
+fn export(s: &Setup, settings: &Settings) -> std::io::Cursor<Vec<u8>> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    Bundle::new(&s.archives, current(&s.store).unwrap(), settings.clone(), true).write(&s.archives, &mut out).unwrap();
+    out
+}
+
 #[test]
-fn groups_travel_as_json() {
-    let mut from = Setup::new();
-    let work = from.store.create_pinboard("Work", "#63D957").unwrap().unwrap();
-    let ids = [from.copy("one"), from.copy("https://a.mx"), from.copy("loose")];
-    from.store.assign(&ids[..2], Some(&work)).unwrap();
-    let (json, summary) = transfer::export(&from.store).unwrap();
-    assert_eq!((summary.groups, summary.items, summary.ungrouped_left_out, summary.not_text_left_out), (1, 1, 1, 1));
+fn everything_moves_to_another_mac() {
+    let mut old = Setup::new();
+    let work = old.store.create_pinboard("Work", "#63D957").unwrap().unwrap();
+    let grouped = old.copy("grouped");
+    old.store.assign(std::slice::from_ref(&grouped), Some(&work)).unwrap();
+    old.store.delete(&[grouped], None).unwrap();
+    old.store.capture(&Content::Image(vec![7; 5000]), SourceApp::default()).unwrap();
+    old.back_up();
+    let after_backup = old.store.capture(&Content::Image(vec![8; 5000]), SourceApp::default()).unwrap();
+    let settings = Settings { paused: true, excluded_apps: vec!["com.example.vault".into()], ..Settings::default() };
+    let zip = export(&old, &settings);
+    let expected = current(&old.store).unwrap();
+    let backup = old.latest();
+    drop(old);
 
-    let mut to = Setup::new();
-    let result = transfer::import(&mut to.store, &json).unwrap();
-    assert_eq!((result.new_groups, result.new_items), (1, 1));
-    assert_eq!(to.store.items("", Some(&work)).unwrap()[0].text.as_deref(), Some("one"));
-    let again = transfer::import(&mut to.store, &json).unwrap();
-    assert_eq!((again.updated_groups, again.updated_items), (1, 1));
+    let mut new = Setup::new();
+    let incoming = Incoming::read(&new.archives, zip).unwrap();
+    assert!(incoming.bundle.open_at_login);
+    let settings_read = incoming.bundle.settings.clone();
+    assert_eq!(settings_read, settings);
+    let done = incoming.install(&new.archives, &mut new.store, &settings_read).unwrap();
 
-    let text = String::from_utf8(json).unwrap();
-    let import = |json: String, store: &mut Store| transfer::import(store, json.as_bytes()).unwrap_err().code;
-    assert_eq!(import(text.replace("\"schemaVersion\": 4", "\"schemaVersion\": 9"), &mut to.store), "import_version");
-    assert_eq!(import(text.replace("\"kind\": \"text\"", "\"kind\": \"link\""), &mut to.store), "import_kind");
-    assert_eq!(import("{}".into(), &mut to.store), "import_format");
+    assert_eq!(done, Imported { items: 3, groups: 1 });
+    assert_eq!(new.store.settings().unwrap(), settings);
+    let state = current(&new.store).unwrap();
+    assert_eq!(state.hash(), expected.hash());
+    assert!(state.items.iter().any(|item| item.hidden));
+    let image = new.store.item(&after_backup).unwrap().unwrap();
+    assert_eq!(std::fs::read(image.attachment_path.unwrap()).unwrap(), vec![8; 5000]);
+    assert_eq!(new.archives.list().len(), 1, "an empty app needs no backup of itself");
+    assert_eq!(new.latest(), backup);
+    assert_eq!(new.store.unused_files().unwrap().count, 0);
+    // The backup that came along works too.
+    revert(&new.archives, &mut new.store, &backup).unwrap();
+    for item in new.store.all_items().unwrap() {
+        assert!(item.attachment_path.is_none_or(|path| std::path::Path::new(&path).exists()));
+    }
+}
+
+#[test]
+fn importing_everything_can_be_reverted() {
+    let mut old = Setup::new();
+    old.copy("from the other Mac");
+    let zip = export(&old, &Settings::default());
+
+    let mut new = Setup::new();
+    new.copy("already here");
+    let incoming = Incoming::read(&new.archives, zip).unwrap();
+    incoming.install(&new.archives, &mut new.store, &Settings::default()).unwrap();
+    assert_eq!(new.store.all_items().unwrap()[0].preview, "from the other Mac");
+    let before = new.latest();
+    revert(&new.archives, &mut new.store, &before).unwrap();
+    assert_eq!(new.store.all_items().unwrap()[0].preview, "already here");
+}
+
+#[test]
+fn refuses_other_files_and_strange_names() {
+    use std::io::{Cursor, Write};
+    let s = Setup::new();
+    let code = |input: Cursor<Vec<u8>>| Incoming::read(&s.archives, input).err().map(|e| e.code);
+    let zip = |entries: &[(&str, &str)]| {
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, text) in entries {
+            zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap()
+    };
+    assert_eq!(code(Cursor::new(b"not a zip".to_vec())), Some("import_format"));
+    assert_eq!(code(zip(&[("notes.txt", "hi")])), Some("import_format"));
+    assert_eq!(code(zip(&[("paste-vlv.json", r#"{"version":2}"#)])), Some("import_version"));
+
+    let json = serde_json::to_string(&Bundle::new(&s.archives, current(&s.store).unwrap(), Settings::default(), false)).unwrap();
+    let strange = zip(&[("paste-vlv.json", &json), ("blobs/../../out.tiff", "x"), ("../out.tiff", "x"), ("blobs/a/b.tiff", "x")]);
+    assert_eq!(code(strange), None);
+    assert!(!s._dir.path().join("out.tiff").exists() && !s._dir.path().join("Attachments/out.tiff").exists());
+    let backup = format!("snapshots/1-manual-{}.json", crate::models::new_id());
+    assert_eq!(code(zip(&[("paste-vlv.json", &json), (&backup, "{}")])), Some("import_format"));
 }

@@ -245,9 +245,7 @@ class Panel {
       anchor,
       items: [
         { label: t(paused ? 'resume' : 'pause'), run: () => session.change({ paused: !paused }) },
-        { label: t('export'), divider: true, run: () => api.exportGroups() },
-        { label: t('import'), run: () => api.importGroups() },
-        { label: t('backups'), run: () => api.openWindow('backups') },
+        { label: t('backups'), divider: true, run: () => api.openWindow('backups') },
         { label: t('preferences'), keys: '⌘,', divider: true, run: () => api.openWindow('preferences') },
         { label: t('quit'), run: () => api.quit() },
       ],

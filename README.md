@@ -125,8 +125,6 @@ Right-click a card to rename it, add it to a group, or mark it as a favorite or 
 
 Drag a card to a group, and drag cards and groups to reorder them. A card in a group never expires, and deleting it from the history leaves it in its group.
 
-To take your groups to another Mac, export them as a JSON file from the menu. It holds the groups and their texts, not links, images or files.
-
 ## Backups
 
 Paste vlv saves its whole state every 3 hours and keeps it for 15 days. You can change both. Nothing is written if nothing changed.
@@ -136,6 +134,14 @@ Paste vlv saves its whole state every 3 hours and keeps it for 15 days. You can 
 Compare a backup with the one before it or with the current state, choose what you want back, or revert everything. Reverting backs up the current state first, so it can be undone too.
 
 You can delete one backup or all of them from the same window. To delete the history, the groups and the backups at once, use **Preferences > History > Erase everything**. That cannot be undone.
+
+## Move to another Mac
+
+**Preferences > Backups > Move to another Mac** exports one ZIP to Downloads with your preferences, history, groups, images and backups. On the other Mac, open the app and import it from the same place.
+
+- Importing replaces what is there. The history and groups are backed up first; the preferences are not.
+- The ZIP is not encrypted and holds everything you copied, so keep it somewhere safe.
+- Copied files travel only as paths, and macOS asks again for the Accessibility permission.
 
 ## Preferences
 

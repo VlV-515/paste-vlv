@@ -9,4 +9,4 @@
   content: do not translate them.
 - Confirm what cannot be undone. Offer undo for the rest.
 - Changes to the data need a test, and must open the data of earlier versions.
-- Keep reading the backup and group files that earlier versions wrote.
+- Keep reading the backups and the ZIPs that earlier versions wrote.
