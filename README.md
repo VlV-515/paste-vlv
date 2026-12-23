@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.0.0-E6B450" alt="Version 2.0.0">
+  <img src="https://img.shields.io/badge/version-2.1.0-E6B450" alt="Version 2.1.0">
   <img src="https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Rust-Tauri%202-DEA584?logo=rust&logoColor=white" alt="Built with Rust and Tauri 2">
   <img src="https://img.shields.io/badge/Telemetry-None-2D7FF9" alt="No telemetry">
