@@ -53,8 +53,8 @@
   </label>
 
   <nav aria-label={t('history')}>
-    <button class="tab" aria-current={panel.place === null} onclick={() => panel.go(null)}>{t('history')}</button>
-    {#each panel.pinboards as board (board.id)}
+    <button class="tab" aria-current={panel.place === null} onclick={() => panel.go(null)}>{t('history')}<kbd>⌥0</kbd></button>
+    {#each panel.pinboards as board, i (board.id)}
       <button
         class={['tab', { target: panel.target === board.id && dragged !== board.id, dragged: dragged === board.id }]}
         style:--color={board.colorHex}
@@ -64,7 +64,7 @@
         onclick={() => panel.go(board.id)}
         oncontextmenu={(e) => { e.preventDefault(); panel.groupMenu(board, under(e)); }}
         {@attach inSight(panel.place === board.id)}
-      ><span class="dot"></span><span class="cut">{board.name}</span></button>
+      ><span class="dot"></span><span class="cut">{board.name}</span>{#if i < 9}<kbd>⌥{i + 1}</kbd>{/if}</button>
     {/each}
     <button class="icon" aria-label={t('newGroup')} title={t('newGroup')} onclick={() => (panel.form = { cards: [] })}><Plus size={16} /></button>
   </nav>
@@ -87,6 +87,7 @@
   nav::-webkit-scrollbar { display: none; }
   nav .icon { align-self: center; margin-left: 4px; }
   .tab { position: relative; display: flex; align-items: center; gap: 8px; flex: none; max-width: 200px; padding: 0 13px; border-radius: 0; color: var(--muted); font-weight: 500; }
+  .tab kbd { flex: none; color: var(--muted); font: 500 11px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .tab:hover:not(:disabled) { background: none; color: var(--ink); }
   .tab[aria-current='true'] { color: var(--strong); }
   .tab[aria-current='true']::after { content: ''; position: absolute; inset: auto 13px 0; height: 2px; background: var(--accent); }

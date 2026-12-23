@@ -87,6 +87,12 @@ class Panel {
     return this.go(places[(places.indexOf(this.place) + by + places.length) % places.length]);
   }
 
+  /** 0 is the history, and 1 to 9 the first groups. */
+  goTo(number: number) {
+    const board = this.pinboards[number - 1];
+    if (number === 0 || board) void this.go(board?.id ?? null);
+  }
+
   board = (id: string | null) => this.pinboards.find((board) => board.id === id);
 
   // Selection
@@ -256,6 +262,12 @@ class Panel {
     const digit = /^⌘([1-9])$/.exec(press);
     if (digit) {
       void this.pasteFound(() => this.ids[Number(digit[1]) - 1]);
+      return true;
+    }
+    // Option changes the character, so only the place on the keyboard is left.
+    const group = mods === '⌥' && /^Digit(\d)$/.exec(e.code);
+    if (group) {
+      this.goTo(Number(group[1]));
       return true;
     }
     switch (press) {

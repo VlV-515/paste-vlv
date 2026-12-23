@@ -11,6 +11,8 @@
     ['keys.plain', ['⇧⏎']],
     ['keys.quick', ['⌘1', '⌘9']],
     ['keys.groups', ['⌘←', '⌘→']],
+    ['keys.group', ['⌥1', '⌥9']],
+    ['keys.history', ['⌥0']],
     ['keys.extend', ['⇧←', '⇧→']],
     ['keys.all', ['⌘A']],
     ['keys.delete', ['⌘⌫']],

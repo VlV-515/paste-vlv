@@ -110,6 +110,8 @@ Your items, groups, preferences and backups are brought over the first time you 
 | Paste as plain text | `⇧⏎` |
 | Paste one of the first nine | `⌘1` to `⌘9` |
 | Change group | `⌘←` `⌘→` |
+| Open one of the first nine groups | `⌥1` to `⌥9` |
+| Back to the history | `⌥0` |
 | Select several | `⇧←` `⇧→`, `⌘`-click, `⇧`-click, or drag around them |
 | Select all | `⌘A` |
 | Delete, and undo | `⌘⌫`, `⌘Z` |

@@ -113,6 +113,8 @@ export const messages = {
   'keys.plain': ['Paste as plain text', 'Pegar como texto plano'],
   'keys.quick': ['Paste one of the first nine', 'Pegar una de las primeras nueve'],
   'keys.groups': ['Change group', 'Cambiar de grupo'],
+  'keys.group': ['Open one of the first nine groups', 'Abrir uno de los primeros nueve grupos'],
+  'keys.history': ['Back to the history', 'Volver al historial'],
   'keys.delete': ['Delete', 'Eliminar'],
   'keys.undo': ['Undo delete', 'Deshacer eliminación'],
   'keys.close': ['Clear search, then close', 'Borrar búsqueda y luego cerrar'],
