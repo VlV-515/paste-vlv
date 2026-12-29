@@ -7,7 +7,7 @@ Project:
 
 - Admin: `https://sourceforge.net/p/paste-vlv/admin/`
 - Public project: `https://sourceforge.net/projects/paste-vlv/`
-- Next release folder, after upload: `https://sourceforge.net/projects/paste-vlv/files/v2.2.0/`
+- Next release folder, after upload: `https://sourceforge.net/projects/paste-vlv/files/v2.3.0/`
 - Username: `vlv`
 
 ## What SourceForge Needs
@@ -31,9 +31,9 @@ SFTP. It refuses remote commands and the rsync of macOS. Release files live unde
 This creates:
 
 ```text
-dist/sourceforge/v2.2.0/Paste-vlv-2.2.0-macos-arm64-unsigned.zip
-dist/sourceforge/v2.2.0/Paste-vlv-2.2.0-macos-arm64-unsigned.zip.sha256
-dist/sourceforge/v2.2.0/readme.md
+dist/sourceforge/v2.3.0/Paste-vlv-2.3.0-macos-arm64-unsigned.zip
+dist/sourceforge/v2.3.0/Paste-vlv-2.3.0-macos-arm64-unsigned.zip.sha256
+dist/sourceforge/v2.3.0/readme.md
 ```
 
 The `readme.md` file appears as release notes in the SourceForge file browser.
@@ -42,11 +42,11 @@ The `readme.md` file appears as release notes in the SourceForge file browser.
 
 1. Open the SourceForge project.
 2. Go to Files.
-3. Add folder `v2.2.0`.
+3. Add folder `v2.3.0`.
 4. Upload:
-   - `dist/sourceforge/v2.2.0/Paste-vlv-2.2.0-macos-arm64-unsigned.zip`
-   - `dist/sourceforge/v2.2.0/Paste-vlv-2.2.0-macos-arm64-unsigned.zip.sha256`
-   - `dist/sourceforge/v2.2.0/readme.md`
+   - `dist/sourceforge/v2.3.0/Paste-vlv-2.3.0-macos-arm64-unsigned.zip`
+   - `dist/sourceforge/v2.3.0/Paste-vlv-2.3.0-macos-arm64-unsigned.zip.sha256`
+   - `dist/sourceforge/v2.3.0/readme.md`
 5. Mark the ZIP as the default macOS download if SourceForge asks.
 
 ## Upload With SSH
@@ -66,19 +66,19 @@ Equivalent explicit command:
 The script uploads to:
 
 ```text
-/home/frs/project/paste-vlv/v2.2.0/
+/home/frs/project/paste-vlv/v2.3.0/
 ```
 
 After upload, the public folder should be:
 
 ```text
-https://sourceforge.net/projects/paste-vlv/files/v2.2.0/
+https://sourceforge.net/projects/paste-vlv/files/v2.3.0/
 ```
 
 Direct ZIP download:
 
 ```text
-https://sourceforge.net/projects/paste-vlv/files/v2.2.0/Paste-vlv-2.2.0-macos-arm64-unsigned.zip/download
+https://sourceforge.net/projects/paste-vlv/files/v2.3.0/Paste-vlv-2.3.0-macos-arm64-unsigned.zip/download
 ```
 
 ## SSH Key Setup

@@ -17,8 +17,8 @@ It leaves in `dist/`:
 
 ```text
 Paste vlv.app
-Paste-vlv-2.2.0-macos-arm64-unsigned.zip
-Paste-vlv-2.2.0-macos-arm64-unsigned.zip.sha256
+Paste-vlv-2.3.0-macos-arm64-unsigned.zip
+Paste-vlv-2.3.0-macos-arm64-unsigned.zip.sha256
 ```
 
 The name has the processor of the Mac that builds it.
@@ -31,7 +31,7 @@ Then sign the update for the apps already installed. It asks for the password of
 ```
 
 ```text
-Paste-vlv-2.2.0-macos-arm64.app.tar.gz
+Paste-vlv-2.3.0-macos-arm64.app.tar.gz
 latest.json
 ```
 
@@ -40,14 +40,14 @@ The app shows the notes up to `## Updating` or `## Download`.
 ## Publish
 
 ```sh
-git tag -a v2.2.0 -m "v2.2.0"
-git push origin main v2.2.0
-gh release create v2.2.0 \
-  dist/Paste-vlv-2.2.0-macos-arm64-unsigned.zip \
-  dist/Paste-vlv-2.2.0-macos-arm64-unsigned.zip.sha256 \
-  dist/Paste-vlv-2.2.0-macos-arm64.app.tar.gz dist/latest.json \
-  --title "Paste vlv v2.2.0" \
-  --notes-file .github/release-notes/v2.2.0.md
+git tag -a v2.3.0 -m "v2.3.0"
+git push origin main v2.3.0
+gh release create v2.3.0 \
+  dist/Paste-vlv-2.3.0-macos-arm64-unsigned.zip \
+  dist/Paste-vlv-2.3.0-macos-arm64-unsigned.zip.sha256 \
+  dist/Paste-vlv-2.3.0-macos-arm64.app.tar.gz dist/latest.json \
+  --title "Paste vlv v2.3.0" \
+  --notes-file .github/release-notes/v2.3.0.md
 ```
 
 Installed apps read `latest.json` from the release marked as latest, so a release without

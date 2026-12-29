@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.2.0-E6B450" alt="Version 2.2.0">
+  <img src="https://img.shields.io/badge/version-2.3.0-E6B450" alt="Version 2.3.0">
   <img src="https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Rust-Tauri%202-DEA584?logo=rust&logoColor=white" alt="Built with Rust and Tauri 2">
   <img src="https://img.shields.io/badge/Telemetry-None-2D7FF9" alt="No telemetry">
@@ -165,7 +165,7 @@ You can delete one backup or all of them from the same window. To delete the his
 
 On opening, and every 6 hours, the app asks GitHub for the last release. When there is a new one, the menu bar menu says so and a button appears in the panel. Nothing is downloaded or installed until you choose **Update and restart** in **Preferences > Updates**, and only versions signed by the author are accepted.
 
-You can turn the search off there, and still use **Check now**. Version 2.2.0 and earlier do not have this: install the next one by hand.
+You can turn the search off there, and still use **Check now**. Version 2.2.0 and earlier do not have this: install 2.3.0 by hand.
 
 ## Not included
 

@@ -2714,7 +2714,7 @@ dependencies = [
 
 [[package]]
 name = "paste-vlv"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "block2",
  "chrono",
