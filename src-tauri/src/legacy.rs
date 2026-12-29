@@ -168,6 +168,7 @@ fn read_defaults(old: &Dictionary) -> (Settings, HashSet<String>) {
         backup_hours: number("backupInterval", &[1, 3, 6, 12, 24], new.backup_hours),
         backup_days: number("backupRetention", &[7, 15, 30], new.backup_days),
         last_backup_check: None,
+        auto_update: new.auto_update,
     };
     (settings, list("hiddenHistoryItemIDs").into_iter().map(|id| id.to_uppercase()).collect())
 }

@@ -11,6 +11,7 @@ Mac utility: instant, driven by the keyboard, and careful with sensitive data.
 - Groups, favorites, pinned items, search, plain-text paste and undo.
 - Automatic local backups that show what changed and restore any part.
 - A distinctive design, dark and light, in English and Spanish.
+- Signed updates from its own GitHub releases, installed only after a click.
 - Low CPU and memory. Compare with `docs/performance.md` after large changes.
 
 ## Not goals

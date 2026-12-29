@@ -1,7 +1,7 @@
 /** What every window shares: preferences, notices and questions. */
 import { api, asError } from './api';
 import { language, messages, t, type Key } from './i18n.svelte';
-import type { Settings } from './types';
+import type { Settings, Update } from './types';
 
 export interface Toast {
   id: number;
@@ -19,13 +19,16 @@ export interface Question {
 
 class Session {
   settings = $state.raw<Settings | null>(null);
+  update = $state.raw<Update>({ phase: 'idle', version: null, notes: '', percent: 0, error: null });
   toasts = $state.raw<Toast[]>([]);
   question = $state.raw<(Question & { answer: (yes: boolean) => void }) | null>(null);
   #toast = 0;
 
   async start() {
-    await this.load();
+    const readUpdate = async () => (this.update = await api.updateStatus());
+    await Promise.all([this.load(), readUpdate()]);
     await api.onChanged(() => this.load());
+    await api.onUpdateChanged(readUpdate);
   }
 
   async load() {

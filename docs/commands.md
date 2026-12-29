@@ -21,7 +21,8 @@ If `cargo` is not found right after installing Rust, open a new terminal or run
 | `npm run dev` | Serves only the interface at `http://127.0.0.1:1430`, with fictional data. |
 
 The browser version accepts `?window=preferences`, `?window=backups`, `?lang=es`,
-`?theme=light` and `?count=1000`. With `count=0` it is empty.
+`?theme=light` and `?count=1000`. With `count=0` it is empty. `?update` pretends that there
+is a new version, and `?update=fail` that its download fails.
 
 To choose where the data goes:
 
@@ -46,6 +47,7 @@ Every running copy captures the clipboard, so quit the installed app first.
 | --- | --- |
 | `./scripts/package-app.sh` | `dist/Paste vlv.app` |
 | `./scripts/package-release.sh` | The app, a ZIP and its checksum in `dist/` |
+| `./scripts/package-update.sh` | The signed update and `latest.json`, from the app in `dist/` |
 | `./scripts/prepare-sourceforge-release.sh` | `dist/sourceforge/vX.Y.Z/`. Uploads nothing. |
 | `./scripts/publish-sourceforge.sh` | Uploads that folder to SourceForge |
 

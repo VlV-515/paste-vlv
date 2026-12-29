@@ -81,6 +81,8 @@ pub struct Settings {
     pub backup_days: u32,
     /// Last automatic backup, even if there was nothing new to save.
     pub last_backup_check: Option<Time>,
+    /// Whether the app looks for new versions on its own.
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -100,6 +102,7 @@ impl Default for Settings {
             backup_hours: 3,
             backup_days: 15,
             last_backup_check: None,
+            auto_update: true,
         }
     }
 }

@@ -32,7 +32,7 @@ pub struct App {
 }
 
 /// A panic while holding the lock must not leave the app useless.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -54,6 +54,11 @@ impl App {
 
     pub fn settings(&self) -> Settings {
         self.store().settings().unwrap_or_default()
+    }
+
+    /// Waits for the backup or the ZIP being written, and none starts until the answer is dropped.
+    pub fn wait_for_backups(&self) -> MutexGuard<'_, ()> {
+        lock(&self.backing_up)
     }
 }
 

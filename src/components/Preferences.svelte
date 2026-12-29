@@ -1,21 +1,28 @@
 <script lang="ts">
-  import { DatabaseBackup, History, Info, Keyboard, SlidersHorizontal } from '@lucide/svelte';
+  import { CircleArrowDown, DatabaseBackup, History, Info, Keyboard, SlidersHorizontal } from '@lucide/svelte';
+  import { api } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
   import About from './About.svelte';
   import PrefsBackups from './PrefsBackups.svelte';
   import PrefsGeneral from './PrefsGeneral.svelte';
   import PrefsHistory from './PrefsHistory.svelte';
   import PrefsShortcuts from './PrefsShortcuts.svelte';
+  import PrefsUpdates from './PrefsUpdates.svelte';
 
   const sections = [
     { key: 'general', icon: SlidersHorizontal, view: PrefsGeneral },
     { key: 'shortcuts', icon: Keyboard, view: PrefsShortcuts },
     { key: 'history', icon: History, view: PrefsHistory },
     { key: 'backupsTab', icon: DatabaseBackup, view: PrefsBackups },
+    { key: 'updates', icon: CircleArrowDown, view: PrefsUpdates },
     { key: 'about', icon: Info, view: About },
   ] as const;
-  const asked = import.meta.env.DEV ? sections.find((one) => one.key === new URLSearchParams(location.search).get('section')) : null;
-  let section = $state.raw<(typeof sections)[number]>(asked ?? sections[0]);
+  const find = (key: string | null) => sections.find((one) => one.key === key);
+  let section = $state.raw<(typeof sections)[number]>(find(new URLSearchParams(location.search).get('section')) ?? sections[0]);
+  $effect(() => {
+    const stop = api.onShowUpdates(() => (section = find('updates')!));
+    return () => void stop.then((off) => typeof off === 'function' && off());
+  });
 </script>
 
 <div class="window">

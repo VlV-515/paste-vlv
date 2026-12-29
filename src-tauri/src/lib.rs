@@ -14,6 +14,7 @@ mod settings;
 mod snapshots;
 mod store;
 mod tray;
+mod update;
 
 use app::App;
 use plist::Dictionary;
@@ -47,6 +48,7 @@ fn setup(app: &mut tauri::App) -> std::result::Result<(), Box<dyn std::error::Er
     let settings = store.settings()?;
     app.manage(App::new(store, Archives::new(&dir)?));
     app.manage(media::Icons::default());
+    app.manage(update::Updates::default());
 
     let handle = app.handle();
     app.set_menu(tray::app_menu(handle)?)?;
@@ -58,6 +60,7 @@ fn setup(app: &mut tauri::App) -> std::result::Result<(), Box<dyn std::error::Er
     }
     app::watch_clipboard(handle.clone());
     app::keep_backups(handle.clone());
+    update::keep_looking(handle.clone());
     Ok(())
 }
 
@@ -66,6 +69,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| app::show_panel(app)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_nspanel::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -117,6 +121,9 @@ pub fn run() {
             commands::delete_all_backups,
             commands::export_everything,
             commands::import_everything,
+            update::update_status,
+            update::check_update,
+            update::install_update,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start the app");

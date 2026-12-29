@@ -35,7 +35,7 @@
 
 Press `⇧⌘Ñ` and a strip with everything you copied slides over any app. Type to search, press `⏎`, and it is pasted where you were writing.
 
-No account, no subscription and no server. Your history never leaves your Mac.
+No account and no subscription. Your history never leaves your Mac.
 
 ## Why Paste vlv?
 
@@ -151,13 +151,21 @@ You can delete one backup or all of them from the same window. To delete the his
 - Dark, light, or the same as the system
 - History for a day, a week, a month, a year or forever
 - Apps that are never captured
+- Whether to look for updates
 - Space used by images that no item needs
 
 ## Privacy
 
-- There is no network code for your data: no sync, analytics or link previews. Links open only when you ask.
+- What you copy never leaves your Mac: no sync, analytics or link previews. Links open only when you ask.
+- The only connection the app makes is to its releases on GitHub, to look for [updates](#updates) and download the one you accept. It sends nothing about you or your clipboard, though GitHub sees your IP address, like any site. You can turn off the automatic search.
 - Everything is in `~/Library/Application Support/PasteVLv`, without encryption. Anyone who can use your account can read it.
 - What an app marks as private is skipped. Not every app marks its passwords, so exclude the ones you do not trust or pause the capture.
+
+## Updates
+
+On opening, and every 6 hours, the app asks GitHub for the last release. When there is a new one, the menu bar menu says so and a button appears in the panel. Nothing is downloaded or installed until you choose **Update and restart** in **Preferences > Updates**, and only versions signed by the author are accepted.
+
+You can turn the search off there, and still use **Check now**. Version 2.2.0 and earlier do not have this: install the next one by hand.
 
 ## Not included
 

@@ -1,9 +1,10 @@
 /**
  * Fictional history for browser development and screenshots. Never part of a release build.
- * Address options: `?lang=es`, `?theme=light`, `?count=1000`, `?count=0`.
+ * Address options: `?lang=es`, `?theme=light`, `?count=1000`, `?count=0`,
+ * `?update` (there is a new version) and `?update=fail` (its download fails).
  */
 import type { Api, WindowName } from './api';
-import type { Backup, Card, Kind, LoginItem, Pinboard, Row, Settings } from './types';
+import type { Backup, Card, Kind, LoginItem, Pinboard, Row, Settings, Update } from './types';
 
 const options = new URLSearchParams(location.search);
 const now = Date.now() / 1000;
@@ -126,7 +127,17 @@ let settings: Settings = {
   backupHours: 3,
   backupDays: 15,
   lastBackupCheck: now - 2 * HOUR,
+  autoUpdate: true,
 };
+
+const NEW = { version: '9.0.0', notes: '## New\n\n- **Fictional feature:** only to see this section.\n\n## Fixed\n\n- Nothing real.' };
+let update: Update = { phase: 'idle', version: null, notes: '', percent: 0, error: null, ...(options.has('update') && { phase: 'found', ...NEW }) };
+const updateListeners = new Set<() => void>();
+async function changeUpdate(part: Partial<Update>) {
+  update = { ...update, ...part };
+  updateListeners.forEach((listener) => listener());
+  await new Promise((resolve) => setTimeout(resolve, 150));
+}
 
 let login: LoginItem = 'off';
 let trusted = false;
@@ -235,6 +246,19 @@ export const demo: Api = {
   unusedImages: async () => unused,
   deleteUnusedImages: async () => void (unused = { count: 0, bytes: 0 }),
   openPage: async (page) => console.info('page', page),
+
+  updateStatus: async () => update,
+  async checkUpdate() {
+    await changeUpdate({ phase: 'checking', error: null });
+    await changeUpdate(options.has('update') ? { phase: 'found', ...NEW } : { phase: 'latest' });
+  },
+  async installUpdate() {
+    for (let percent = 0; percent <= 100; percent += 10) await changeUpdate({ phase: 'downloading', percent, error: null });
+    if (options.get('update') === 'fail') await changeUpdate({ phase: 'found', error: { code: 'update_signature', detail: 'The signature verification failed' } });
+    else await changeUpdate({ phase: 'installing' });
+  },
+  onUpdateChanged: async (run) => updateListeners.add(run),
+  onShowUpdates: async () => {},
 
   listBackups: async () => backups,
   backupCounts: async () =>

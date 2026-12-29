@@ -190,6 +190,22 @@ export const messages = {
   exportShort: ['Export…', 'Exportar…'],
   importShort: ['Import…', 'Importar…'],
 
+  updates: ['Updates', 'Actualizaciones'],
+  autoUpdate: ['Look for updates', 'Buscar actualizaciones'],
+  autoUpdateNote: [
+    'On opening the app and every 6 hours. It asks GitHub for the last release, sends nothing you copy, and installs nothing on its own.',
+    'Al abrir la app y cada 6 horas. Consulta en GitHub la última versión, no envía nada de lo que copias y no instala nada por su cuenta.',
+  ],
+  updateCheck: ['Check now', 'Buscar ahora'],
+  updateChecking: ['Checking…', 'Buscando…'],
+  updateNone: ['You have the latest version.', 'Tienes la versión más reciente.'],
+  updateTo: ['Update to {version}', 'Actualizar a {version}'],
+  updateTitle: ['Paste vlv {version} is available', 'Paste vlv {version} está disponible'],
+  updateDownloading: ['Downloading: {percent}%', 'Descargando: {percent}%'],
+  updateInstalling: ['Installing…', 'Instalando…'],
+  updateRestart: ['The app restarts. Your history stays.', 'La app se reinicia. Tu historial se queda.'],
+  updateNow: ['Update and restart', 'Actualizar y reiniciar'],
+
   version: ['Version {version}', 'Versión {version}'],
   tagline: ['Everything you copy, one shortcut away.', 'Todo lo que copias, a un atajo de distancia.'],
   createdBy: ['Created by VlV', 'Creado por VlV'],
@@ -261,6 +277,10 @@ export const messages = {
   'error.store': ['The history could not be saved', 'No se pudo guardar el historial'],
   'error.import_format': ['It is not a Paste vlv ZIP, or it is damaged', 'No es un ZIP de Paste vlv, o está dañado'],
   'error.import_version': ['The ZIP comes from a newer version', 'El ZIP es de una versión más nueva'],
+  'error.update_off': ['This build does not update itself. Download new versions from GitHub.', 'Esta compilación no se actualiza sola. Descarga las versiones nuevas desde GitHub.'],
+  'error.update_network': ['The update could not be read from GitHub', 'No se pudo consultar la actualización en GitHub'],
+  'error.update_signature': ['The update does not have a valid signature from the author, so it was not installed', 'La actualización no tiene una firma válida del autor, así que no se instaló'],
+  'error.update': ['The update could not be installed', 'No se pudo instalar la actualización'],
   'error.io': ['A file could not be read or saved', 'No se pudo leer o guardar un archivo'],
   'error.other': ['Something went wrong', 'Algo salió mal'],
 } satisfies Record<string, [string, string]>;

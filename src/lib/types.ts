@@ -47,6 +47,8 @@ export interface Settings {
   backupHours: number;
   backupDays: number;
   lastBackupCheck: number | null;
+  /** Whether the app looks for new versions on its own. */
+  autoUpdate: boolean;
 }
 
 export type LoginItem = 'off' | 'on' | 'approval';
@@ -98,6 +100,17 @@ export interface BackupView {
   /** `old` is missing in added groups and `new` in deleted ones. */
   pinboards: { old: Pinboard | null; new: Pinboard | null }[];
   known: Pinboard[];
+}
+
+/** Where the search or the installation of a new version is. */
+export interface Update {
+  phase: 'idle' | 'checking' | 'latest' | 'found' | 'downloading' | 'ready' | 'installing';
+  /** The one that can replace this one. */
+  version: string | null;
+  /** Markdown. */
+  notes: string;
+  percent: number;
+  error: AppError | null;
 }
 
 export interface AppError {

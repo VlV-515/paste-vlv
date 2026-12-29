@@ -2,7 +2,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { AppError, AppName, Backup, BackupView, Counts, History, ImportDone, LoginItem, Mode, Settings, Unused } from './types';
+import type { AppError, AppName, Backup, BackupView, Counts, History, ImportDone, LoginItem, Mode, Settings, Unused, Update } from './types';
 
 export type WindowName = 'panel' | 'preferences' | 'backups';
 
@@ -36,7 +36,8 @@ export interface Api {
   exportEverything(): Promise<void>;
   /** Asks for the ZIP. Returns `null` if none was chosen. */
   importEverything(): Promise<ImportDone | null>;
-  openWindow(name: 'preferences' | 'backups'): Promise<void>;
+  /** `updates` is a section of the preferences. */
+  openWindow(name: 'preferences' | 'backups' | 'updates'): Promise<void>;
   quit(): Promise<void>;
 
   loginStatus(): Promise<LoginItem>;
@@ -52,6 +53,15 @@ export interface Api {
   unusedImages(): Promise<Unused>;
   deleteUnusedImages(): Promise<void>;
   openPage(page: 'author' | 'project' | 'license'): Promise<void>;
+
+  updateStatus(): Promise<Update>;
+  /** Looks for a new version. The answer comes in the status. */
+  checkUpdate(): Promise<void>;
+  /** Downloads the version found, replaces the app and opens the new one. */
+  installUpdate(): Promise<void>;
+  onUpdateChanged(run: () => void): Promise<unknown>;
+  /** The menu bar asks for the section of updates. */
+  onShowUpdates(run: () => void): Promise<unknown>;
 
   listBackups(): Promise<Backup[]>;
   backupCounts(): Promise<Record<string, Counts>>;
@@ -104,6 +114,12 @@ const native = (): Api => ({
   unusedImages: () => invoke('unused_images'),
   deleteUnusedImages: () => invoke('delete_unused_images'),
   openPage: (page) => invoke('open_page', { page }),
+
+  updateStatus: () => invoke('update_status'),
+  checkUpdate: () => invoke('check_update'),
+  installUpdate: () => invoke('install_update'),
+  onUpdateChanged: (run) => listen('update-changed', run),
+  onShowUpdates: (run) => listen('show-updates', run),
 
   listBackups: () => invoke('list_backups'),
   backupCounts: () => invoke('backup_counts'),

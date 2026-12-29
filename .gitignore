@@ -12,5 +12,7 @@ build/
 src-tauri/target/
 src-tauri/gen/
 *.log
+*.key
+*.key.pub
 .env
 .env.*

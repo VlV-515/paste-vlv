@@ -195,3 +195,9 @@ fn settings_survive_a_restart() {
     drop(store);
     assert_eq!(Store::open(dir.path(), |_| Ok(())).unwrap().settings().unwrap(), settings);
 }
+
+#[test]
+fn settings_of_earlier_versions_look_for_updates() {
+    let old: Settings = serde_json::from_str(r#"{"paused":true}"#).unwrap();
+    assert!(old.paused && old.auto_update);
+}

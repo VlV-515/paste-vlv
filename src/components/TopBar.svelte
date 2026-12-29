@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Ellipsis, Pause, Plus, Search, X } from '@lucide/svelte';
+  import { CircleArrowDown, Ellipsis, Pause, Plus, Search, X } from '@lucide/svelte';
+  import { api } from '../lib/api';
   import { boardAt, track } from '../lib/drag';
   import { t } from '../lib/i18n.svelte';
   import { panel } from '../lib/panel.svelte';
@@ -7,6 +8,7 @@
   import type { Pinboard } from '../lib/types';
 
   let { search = $bindable() }: { search?: HTMLInputElement } = $props();
+  const updateLabel = $derived(t('updateTo', { version: session.update.version ?? '' }));
   let dragged = $state<string | null>(null);
 
   function press(e: PointerEvent, board: Pinboard) {
@@ -73,6 +75,9 @@
     {#if session.settings?.paused}
       <button class="paused" title={t('resume')} onclick={() => session.change({ paused: false })}><Pause size={12} />{t('paused')}</button>
     {/if}
+    {#if session.update.version}
+      <button class="icon update" aria-label={updateLabel} title={updateLabel} onclick={() => session.run(api.openWindow('updates'))}><CircleArrowDown size={17} /></button>
+    {/if}
     <button class="icon" aria-label={t('options')} title={t('options')} aria-haspopup="menu" onclick={(e) => panel.mainMenu(under(e))}><Ellipsis size={17} /></button>
   </div>
 </header>
@@ -98,5 +103,6 @@
   .tab:focus-visible { outline-offset: -4px; border-radius: 8px; }
   .target { color: var(--strong); background: color-mix(in srgb, var(--color) 18%, transparent) !important; box-shadow: inset 0 0 0 1px var(--color); }
   .dragged { opacity: 0.5; }
+  .update, .update:hover:not(:disabled) { color: var(--accent-ink); }
   .paused { display: flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--accent-ink); font-size: 12px; font-weight: 550; flex: none; }
 </style>
