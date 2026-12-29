@@ -19,7 +19,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhERDJFQzY1NjY5RTgwRDcKUldUWGdKNW1aZXpTamVEb2pUZEdnT3loWDlvVmhxVjY3dzI3T09oVkVqQnJPWWNOdndsRU9SanUK",
       "endpoints": ["https://github.com/VlV-515/paste-vlv/releases/latest/download/latest.json"],
       "requireSignedVersion": true
     }
