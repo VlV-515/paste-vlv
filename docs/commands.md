@@ -49,8 +49,10 @@ Every running copy captures the clipboard, so quit the installed app first.
 | `./scripts/prepare-sourceforge-release.sh` | `dist/sourceforge/vX.Y.Z/`. Uploads nothing. |
 | `./scripts/publish-sourceforge.sh` | Uploads that folder to SourceForge |
 
-The version comes from `package.json`. Set `CODESIGN_IDENTITY` to sign with a
-Developer ID.
+The version comes from `package.json`. The app is signed with `CODESIGN_IDENTITY`, or
+with the certificate of `./scripts/local-certificate.sh`, or ad hoc if there is none.
+Only the first two keep the Accessibility permission between builds. See
+[release.md](release.md#signing).
 
 ## Icon
 

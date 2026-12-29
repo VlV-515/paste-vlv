@@ -129,5 +129,5 @@ This matches SourceForge's published fingerprint for `web.sourceforge.net`,
 
 ## Signing Status
 
-Prepared `v2.2.0` files are ad-hoc signed, not Developer ID signed, and not
-notarized. SourceForge is only a mirror; it does not change Gatekeeper behavior.
+Prepared files are signed on this Mac, not with a Developer ID, and are not
+notarized. See [release.md](release.md#signing). SourceForge is only a mirror; it does not change Gatekeeper behavior.

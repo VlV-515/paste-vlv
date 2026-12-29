@@ -6,7 +6,9 @@ APP_BUNDLE_NAME="Paste vlv"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILT_APP="$ROOT_DIR/src-tauri/target/release/bundle/macos/$APP_BUNDLE_NAME.app"
 APP_DIR="$ROOT_DIR/dist/$APP_BUNDLE_NAME.app"
-CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-}"
+# From scripts/local-certificate.sh, if it was used on this Mac.
+LOCAL_IDENTITY="$(security find-identity -p codesigning | awk '/"Paste vlv local"/ { print $2; exit }')"
 
 # rustup installs here; a shell opened before the install does not have it in PATH.
 if ! command -v cargo >/dev/null && [[ -f "$HOME/.cargo/env" ]]; then
@@ -30,7 +32,10 @@ mkdir -p "$ROOT_DIR/dist"
 rm -rf "$APP_DIR"
 ditto "$BUILT_APP" "$APP_DIR"
 
-if [[ "$CODESIGN_IDENTITY" == "-" ]]; then
+if [[ -z "$CODESIGN_IDENTITY" && -n "$LOCAL_IDENTITY" ]]; then
+  codesign --force --deep --timestamp=none --sign "$LOCAL_IDENTITY" "$APP_DIR"
+  echo "Signed $APP_DIR with the local certificate"
+elif [[ -z "$CODESIGN_IDENTITY" || "$CODESIGN_IDENTITY" == "-" ]]; then
   codesign --force --deep --sign - "$APP_DIR"
   echo "Ad-hoc signed $APP_DIR"
 else

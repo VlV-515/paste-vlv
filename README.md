@@ -93,7 +93,7 @@ open "dist/Paste vlv.app"
 
 macOS asks for permission before an app can paste into another. Turn on **Paste vlv** in **System Settings > Privacy & Security > Accessibility**. Without it, choosing a card copies it and you paste it yourself with `⌘V`.
 
-If you allowed an earlier version and it stopped pasting, remove Paste vlv from that list and add it again.
+The permission stays when you update. Only when you come from 2.2.0 or earlier, or from a build without the same certificate, remove Paste vlv from that list and add it again.
 
 ### Coming from version 1
 
