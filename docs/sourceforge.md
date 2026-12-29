@@ -16,7 +16,7 @@ Paste vlv uses `paste-vlv` as the SourceForge project URL name. SourceForge uses
 that value as `PROJECTNAME` in file paths.
 
 SourceForge file releases can be managed through the web File Manager or through
-SFTP, SCP, and rsync. Release files live under:
+SFTP. It refuses remote commands and the rsync of macOS. Release files live under:
 
 ```text
 /home/frs/project/paste-vlv/
@@ -111,10 +111,10 @@ Host frs.sourceforge.net
 Verify SSH access:
 
 ```sh
-ssh vlv@frs.sourceforge.net true
+sftp vlv@frs.sourceforge.net
 ```
 
-Expected success: no output and exit code `0`.
+Expected success: the `sftp>` prompt. Leave it with `exit`.
 
 ## SSH Host Key
 
